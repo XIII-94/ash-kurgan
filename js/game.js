@@ -1,0 +1,109 @@
+import { CHAPTERS, GameState, createRunState, saveToSlot } from './state.js';
+import { Audio } from './audio.js';
+import { VFX } from './vfx.js';
+import { Combat } from './combat.js';
+import { renderMap, openNodeScreen } from './map.js';
+import { initBalanceUI } from './balance.js';
+import { initUI, showScreen, renderClassSelector, updateTopHUD, updateCombatUI } from './ui.js';
+import { t } from './i18n.js';
+
+let selectedClass = 'vityaz';
+
+window.addEventListener('error', (ev) => {
+  console.error('[AshKurgan Error]', ev.message);
+  const b = document.getElementById('error-banner');
+  if (b) { b.hidden = false; b.textContent = `Ошибка: ${ev.message}`; }
+});
+
+async function runLoader() {
+  const bar = document.getElementById('loading-bar'), pct = document.getElementById('loading-pct'), bio = document.getElementById('loading-biome');
+  const titles = ['Пробуждение Пепельного Бора...', 'Загрузка рун и шейдеров...', 'Настройка гуслей и колоколов...'];
+  for (let i = 1; i <= 3; i++) {
+    if (bio) bio.textContent = titles[i - 1];
+    if (bar) bar.style.width = `${i * 33}%`;
+    if (pct) pct.textContent = `${i * 33}%`;
+    await new Promise((r) => setTimeout(r, 160));
+  }
+  if (bar) bar.style.width = '100%'; if (pct) pct.textContent = '100%';
+  const screen = document.getElementById('loading-screen');
+  if (screen) { screen.classList.add('fade-out'); setTimeout(() => screen.remove(), 520); }
+}
+
+function goToMap() {
+  const run = GameState.run, ch = CHAPTERS[run.chapter - 1] || CHAPTERS[0];
+  VFX.setBiome(ch.biome, run.chapter);
+  Audio.setMusicMode('ambient');
+  showScreen('screen-map');
+  updateTopHUD();
+  renderMap((node) => {
+    if (node.type === 'combat' || node.type === 'elite' || node.type === 'boss') {
+      showScreen('screen-combat');
+      VFX.resize();
+      Combat.startBattle(node.type === 'combat' ? 'normal' : node.type);
+    } else {
+      showScreen('screen-node');
+      openNodeScreen(node, () => goToMap());
+    }
+  });
+}
+
+async function bootstrap() {
+  await VFX.init();
+  initBalanceUI();
+  initUI({ onLoadRun: () => goToMap() });
+
+  const rerenderClasses = () => renderClassSelector(selectedClass, (id) => { selectedClass = id; rerenderClasses(); });
+  rerenderClasses();
+
+  document.getElementById('btn-start-run')?.addEventListener('click', () => {
+    Audio.init();
+    GameState.run = createRunState(selectedClass);
+    saveToSlot('auto');
+    goToMap();
+  });
+
+  const toggleBal = () => { const m = document.getElementById('modal-balance'); if (m) m.hidden = !m.hidden; };
+  document.getElementById('btn-balance-menu')?.addEventListener('click', toggleBal);
+  document.getElementById('btn-balance-hud')?.addEventListener('click', toggleBal);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'KeyB' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) toggleBal();
+  });
+
+  document.getElementById('btn-autobattle')?.addEventListener('click', () => Combat.toggleAutoBattle());
+  document.getElementById('btn-autospeed')?.addEventListener('click', () => Combat.cycleAutoSpeed());
+  document.getElementById('btn-ultimate')?.addEventListener('click', () => Combat.useUltimate());
+  document.getElementById('btn-tutorial')?.addEventListener('click', () => alert(t('cursedWarn')));
+
+  Combat.setCallbacks({
+    onUpdateUI: (c) => updateCombatUI(c, (idx) => Combat.useSkill(idx)),
+    onEnemyHit: (isCrit) => {
+      const p = document.getElementById('enemy-portrait'); if (!p) return;
+      p.classList.add('hit-shake'); if (isCrit) p.classList.add('crit-flash');
+      setTimeout(() => p.classList.remove('hit-shake', 'crit-flash'), 280);
+    },
+    onHeroHit: () => {
+      const p = document.getElementById('hero-portrait'); if (!p) return;
+      p.classList.add('hit-shake'); setTimeout(() => p.classList.remove('hit-shake'), 280);
+    },
+    onVictory: (wasBoss) => {
+      const run = GameState.run;
+      if (wasBoss) {
+        if (run.chapter >= 10) {
+          const ending = run.align >= 20 ? 'Светлый Рассвет' : run.align <= -20 ? 'Трон Пепла' : 'Равновесие Кургана';
+          alert(`ПОБЕДА! Вы прошли все 10 глав!\nКонцовка: «${ending}»\nЗолото: ${run.gold}, Уровень: ${run.level}`);
+          showScreen('screen-menu'); return;
+        }
+        run.chapter++; run.map = null; saveToSlot('auto');
+      }
+      goToMap();
+    },
+    onDefeat: () => {
+      alert('Герой пал в Пепельном Кургане. Попробуйте другой билд или ветку талантов!');
+      showScreen('screen-menu');
+    }
+  });
+
+  await runLoader();
+}
+
+window.addEventListener('DOMContentLoaded', bootstrap);
