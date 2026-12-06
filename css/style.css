@@ -1,10 +1,10 @@
 /* ==========================================================================
-   ХРОНИКИ ПЕПЕЛЬНОГО КУРГАНА v4.0 — Стили, темы 10 биомов, Glassmorphism
+   ХРОНИКИ ПЕПЕЛЬНОГО КУРГАНА v4.1 — Стили, темы 10 биомов, Диалоги и Свитки
    ========================================================================== */
 
 :root {
   --bg-deep: #0b0a10;
-  --panel-bg: rgba(18, 16, 26, 0.82);
+  --panel-bg: rgba(18, 16, 26, 0.84);
   --panel-border: #8c6d46;
   --accent: #e5a93c;
   --accent-glow: rgba(229, 169, 60, 0.45);
@@ -49,7 +49,6 @@ body {
   background: var(--bg-deep);
   min-height: 100vh;
   overflow-x: hidden;
-  transition: --accent 0.8s ease, background-color 0.8s ease;
   user-select: none;
 }
 
@@ -95,7 +94,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .screen { position: relative; z-index: 10; display: none; padding: 16px; max-width: 1380px; margin: 0 auto; }
 .screen.active { display: block; }
 
-.menu-card { max-width: 860px; margin: 4vh auto; padding: 28px; text-align: center; }
+.menu-card { max-width: 880px; margin: 4vh auto; padding: 28px; text-align: center; }
 .menu-emblem { font-size: 2.6rem; margin-bottom: 6px; }
 .menu-title { font-family: var(--font-title); color: var(--accent); font-size: clamp(1.6rem, 3.6vw, 2.6rem); }
 .menu-sub { color: var(--text-muted); margin-bottom: 20px; }
@@ -112,6 +111,31 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .map-canvas-wrap { position: relative; padding: 12px; overflow: hidden; }
 .map-svg { width: 100%; height: auto; display: block; min-height: 320px; }
 .map-traveler { position: absolute; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #fff 0%, var(--accent) 55%, transparent 100%); box-shadow: 0 0 18px var(--accent); pointer-events: none; transform: translate(-50%, -50%); transition: left 0.55s cubic-bezier(.22,.61,.36,1), top 0.55s cubic-bezier(.22,.61,.36,1); display: none; }
+
+/* Полоса диалогов в бою */
+.combat-dialogue-bar {
+  max-width: 1132px;
+  margin: 0 auto 12px;
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-left: 4px solid var(--accent);
+  animation: fadeSlide 0.3s ease;
+}
+.combat-dialogue-bar[hidden] { display: none; }
+.dialogue-speaker {
+  font-family: var(--font-accent);
+  color: var(--accent);
+  white-space: nowrap;
+  font-size: 0.95rem;
+}
+.dialogue-quote {
+  font-style: italic;
+  color: #f7f1e5;
+  font-size: 0.96rem;
+}
+@keyframes fadeSlide { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 
 .combat-layout { display: grid; grid-template-columns: 270px minmax(320px, 560px) 270px; gap: 16px; justify-content: center; align-items: start; }
 .unit-panel { padding: 14px; }
@@ -163,12 +187,26 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .skill-btn small { color: var(--mana); font-size: 0.72rem; }
 .combat-log { margin-top: 8px; height: 76px; overflow-y: auto; padding: 6px 10px; font-size: 0.82rem; background: rgba(0,0,0,0.45); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
 
-.node-card { max-width: 720px; margin: 3vh auto; padding: 26px; text-align: center; }
-.node-icon { font-size: 2.8rem; margin-bottom: 8px; }
-.node-desc { margin: 12px 0 18px; line-height: 1.55; }
+/* Сюжетные свитки, диалоги в событиях и эпилог */
+.node-card { max-width: 760px; margin: 2.5vh auto; padding: 28px; text-align: center; }
+.node-icon { font-size: 2.8rem; margin-bottom: 6px; }
+.node-kicker { display: block; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--accent); margin-bottom: 4px; }
+.node-card h2 { font-family: var(--font-title); color: var(--accent); font-size: 1.55rem; }
+.node-dialogue-box {
+  margin: 14px auto;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.36);
+  border-left: 3px solid var(--accent);
+  text-align: left;
+  font-style: italic;
+  line-height: 1.5;
+}
+.node-desc { margin: 14px 0 18px; line-height: 1.65; text-align: left; font-size: 1.02rem; }
 .node-choices { display: flex; flex-direction: column; gap: 10px; }
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .shop-item { padding: 12px; border-radius: 8px; border: 1px solid var(--panel-border); background: rgba(0,0,0,0.35); }
+.epilogue-consequence { padding: 8px 12px; margin-bottom: 8px; border-radius: 6px; background: rgba(255,255,255,0.05); text-align: left; font-size: 0.92rem; }
 
 .modal { position: fixed; inset: 0; z-index: 9999; background: rgba(6, 5, 10, 0.72); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; padding: 14px; }
 .modal[hidden] { display: none; }

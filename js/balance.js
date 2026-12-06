@@ -1,4 +1,5 @@
 import { FORMULAS, CLASSES, CHAPTERS } from './state.js';
+import { loc, getLanguage } from './i18n.js';
 
 let lastReport = null;
 let isRunning = false;
@@ -16,7 +17,8 @@ export function initBalanceUI() {
   });
   document.getElementById('bal-apply')?.addEventListener('click', () => {
     sliders.forEach(([slId, , key]) => { const sl = document.getElementById(slId); if (sl) FORMULAS[key] = Number(sl.value); });
-    const st = document.getElementById('bal-status'); if (st) st.textContent = 'Коэффициенты применены к активной игре.';
+    const st = document.getElementById('bal-status');
+    if (st) st.textContent = getLanguage() === 'en' ? 'Multipliers applied to active game.' : 'Коэффициенты применены к активной игре.';
   });
   document.getElementById('bal-reset')?.addEventListener('click', () => {
     sliders.forEach(([slId, valId, key]) => {
@@ -46,7 +48,7 @@ export async function runSimulation() {
   const results = {};
 
   for (const cid of classIds) {
-    const stat = { classId: cid, name: CLASSES[cid].name, wins: 0, chapterClear: Array(10).fill(0), totalTurns: 0, totalBattles: 0, endHpPctSum: 0, avgChapterSum: 0 };
+    const stat = { classId: cid, name: loc(CLASSES[cid], 'name'), wins: 0, chapterClear: Array(10).fill(0), totalTurns: 0, totalBattles: 0, endHpPctSum: 0, avgChapterSum: 0 };
     for (let i = 0; i < runsPerClass; i++) {
       const outcome = simulateSingleRun(cid, strategy, cfg);
       if (outcome.won) stat.wins++;
@@ -56,7 +58,7 @@ export async function runSimulation() {
       done++;
       if (done % 15 === 0 || done === totalRuns) {
         if (progEl) progEl.style.width = `${Math.round((done / totalRuns) * 100)}%`;
-        if (statusEl) statusEl.textContent = `Прогон: ${done} / ${totalRuns}`;
+        if (statusEl) statusEl.textContent = `${done} / ${totalRuns}`;
         await new Promise((r) => setTimeout(r, 0));
       }
     }
@@ -115,18 +117,21 @@ function simulateSingleRun(classId, strategy, cfg) {
 }
 
 function renderSimulationReport(rep) {
+  const isEn = getLanguage() === 'en';
   const rows = Object.values(rep.results);
   const winRates = rows.map((r) => Math.round((r.wins / rep.runsPerClass) * 100));
   const spread = Math.max(...winRates) - Math.min(...winRates);
   const verdictEl = document.getElementById('bal-verdict');
   if (verdictEl) {
-    verdictEl.textContent = (winRates.every((w) => w >= 35 && w <= 58) && spread <= 12)
-      ? `✅ Баланс в идеальном коридоре (35–58%, разброс ${spread}%).`
-      : `⚠️ Требуется подстройка: винрейты ${winRates.join('% / ')}%, разброс ${spread}% (норма ≤12%).`;
+    const ok = winRates.every((w) => w >= 35 && w <= 58) && spread <= 12;
+    verdictEl.textContent = ok
+      ? (isEn ? `✅ Balance is in ideal range (35–58%, spread ${spread}%).` : `✅ Баланс в идеальном коридоре (35–58%, разброс ${spread}%).`)
+      : (isEn ? `⚠️ Adjustment needed: win rates ${winRates.join('% / ')}%, spread ${spread}%.` : `⚠️ Требуется подстройка: винрейты ${winRates.join('% / ')}%, разброс ${spread}% (норма ≤12%).`);
   }
   const tblWrap = document.getElementById('bal-table-wrap');
   if (tblWrap) {
-    tblWrap.innerHTML = `<table class="bal-table"><thead><tr><th>Класс</th><th>Винрейт</th><th>Ср. глава</th><th>Ходов/бой</th><th>HP после боя</th></tr></thead><tbody>${
+    const headers = isEn ? ['Class', 'Win Rate', 'Avg Ch.', 'Turns/Fight', 'Post-Fight HP'] : ['Класс', 'Винрейт', 'Ср. глава', 'Ходов/бой', 'HP после боя'];
+    tblWrap.innerHTML = `<table class="bal-table"><thead><tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${
       rows.map((r) => `<tr><td>${r.name}</td><td><strong>${Math.round((r.wins / rep.runsPerClass) * 100)}%</strong></td><td>${(r.avgChapterSum / rep.runsPerClass).toFixed(1)}</td><td>${(r.totalTurns / Math.max(1, r.totalBattles)).toFixed(1)}</td><td>${Math.round(r.endHpPctSum / Math.max(1, r.totalBattles))}%</td></tr>`).join('')
     }</tbody></table>`;
   }
@@ -137,9 +142,9 @@ function renderSimulationReport(rep) {
       const gx = 30 + ch * 64;
       rows.forEach((r, idx) => {
         const pct = (r.chapterClear[ch] / rep.runsPerClass) * 100, h = Math.max(2, pct * 1.1);
-        bars.push(`<rect x="${gx + idx * 16}" y="${130 - h}" width="13" height="${h}" fill="${colors[idx]}" rx="2"><title>${r.name} — Глава ${ch + 1}: ${Math.round(pct)}%</title></rect>`);
+        bars.push(`<rect x="${gx + idx * 16}" y="${130 - h}" width="13" height="${h}" fill="${colors[idx]}" rx="2"><title>${r.name} — Ch.${ch + 1}: ${Math.round(pct)}%</title></rect>`);
       });
-      bars.push(`<text x="${gx + 20}" y="146" fill="#a99f91" font-size="11" text-anchor="middle">Гл.${ch + 1}</text>`);
+      bars.push(`<text x="${gx + 20}" y="146" fill="#a99f91" font-size="11" text-anchor="middle">${isEn ? 'Ch.' : 'Гл.'}${ch + 1}</text>`);
     }
     chartWrap.innerHTML = `<svg viewBox="0 0 690 155" style="width:100%;height:auto;display:block;">${bars.join('')}</svg>`;
   }

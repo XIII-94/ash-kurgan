@@ -3,20 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Хроники Пепельного Кургана — v4.0</title>
+  <title>Хроники Пепельного Кургана — v4.1</title>
 
-  <!-- Google Fonts с полной кириллицей -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Uncial+Antiqua&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./css/style.css" />
-
-  <!-- PixiJS v8 (CDN с автоматическим фоллбэком на Canvas2D в js/vfx.js) -->
   <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js" defer></script>
 </head>
 <body>
-  <!-- Экран загрузки ассетов -->
   <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
     <div class="loading-box">
       <h1 class="loading-title" data-i18n="gameTitle">Хроники Пепельного Кургана</h1>
@@ -28,15 +24,13 @@
     </div>
   </div>
 
-  <!-- Глобальный баннер ошибок -->
   <div id="error-banner" class="error-banner" hidden role="alert"></div>
 
-  <!-- WebGL / Canvas2D слой фона биомов и глобальных частиц -->
   <div id="bg-stage" class="bg-stage" aria-hidden="true"></div>
   <div id="vignette-overlay" class="vignette-overlay" aria-hidden="true"></div>
   <div id="flash-overlay" class="flash-overlay" aria-hidden="true"></div>
 
-  <!-- Верхняя панель навигации -->
+  <!-- Верхний HUD -->
   <header id="top-hud" class="top-hud" hidden>
     <div class="hud-left">
       <span id="hud-chapter" class="hud-badge">Глава I</span>
@@ -45,6 +39,7 @@
       <span id="hud-align" class="hud-badge align">⚖️ 0</span>
     </div>
     <div class="hud-right">
+      <button id="btn-story-recap" class="btn-icon tilt-btn" aria-label="Сюжет главы" title="Свиток главы">📖</button>
       <button id="btn-talents" class="btn-icon tilt-btn" aria-label="Таланты" title="Таланты">🌳 <span id="talent-pts-badge" class="pill" hidden>0</span></button>
       <button id="btn-gear" class="btn-icon tilt-btn" aria-label="Снаряжение" title="Снаряжение">⚔️</button>
       <button id="btn-chronicle" class="btn-icon tilt-btn" aria-label="Летопись" title="Летопись">📜</button>
@@ -58,7 +53,7 @@
     <section class="menu-card forged-panel">
       <div class="menu-emblem" aria-hidden="true">🔥</div>
       <h1 class="menu-title" data-i18n="gameTitle">Хроники Пепельного Кургана</h1>
-      <p class="menu-sub" data-i18n="gameSub">Сага Десяти Глав · Издание v4.0</p>
+      <p class="menu-sub" data-i18n="gameSub">Сага Десяти Глав · Издание v4.1</p>
 
       <div id="class-grid" class="class-grid" role="radiogroup" aria-label="Выбор класса"></div>
 
@@ -67,6 +62,7 @@
         <button id="btn-saves" class="btn-secondary tilt-btn" data-i18n="saves">Сохранения (3 слота)</button>
         <button id="btn-balance-menu" class="btn-secondary tilt-btn" data-i18n="balanceBot">⚖️ Баланс-бот</button>
         <button id="btn-settings-menu" class="btn-secondary tilt-btn" data-i18n="settings">⚙️ Настройки</button>
+        <button id="btn-lang-quick" class="btn-secondary tilt-btn">🌐 RU / EN</button>
       </div>
     </section>
   </main>
@@ -88,10 +84,16 @@
 
   <!-- ЭКРАН БОЯ -->
   <main id="screen-combat" class="screen" aria-label="Поле боя">
+    <!-- Полоса живых диалогов в бою -->
+    <div id="combat-dialogue-bar" class="combat-dialogue-bar forged-panel" hidden>
+      <span id="dialogue-speaker" class="dialogue-speaker">Костяной Воевода</span>
+      <p id="dialogue-quote" class="dialogue-quote">«Пепел помнит каждого, кто ступил на курган...»</p>
+    </div>
+
     <div class="combat-layout">
       <!-- Панель Героя -->
       <aside id="hero-panel" class="unit-panel forged-panel">
-        <button class="mobile-collapse-btn" data-target="hero-panel-body" aria-expanded="true">Герой ▾</button>
+        <button class="mobile-collapse-btn" data-target="hero-panel-body" aria-expanded="true" data-i18n="heroLabel">Герой ▾</button>
         <div id="hero-panel-body" class="unit-body">
           <div class="portrait-wrap" id="hero-portrait-wrap">
             <div id="hero-portrait" class="portrait"></div>
@@ -115,11 +117,11 @@
       <section class="board-column">
         <div class="board-toolbar">
           <div class="toolbar-left">
-            <span id="turn-indicator" class="turn-pill">Ваш ход</span>
+            <span id="turn-indicator" class="turn-pill" data-i18n="yourTurn">Ваш ход</span>
             <span id="combo-indicator" class="combo-pill" hidden>Комбо ×2</span>
           </div>
           <div class="toolbar-right">
-            <button id="btn-autobattle" class="btn-small tilt-btn" aria-pressed="false">🤖 Автобой</button>
+            <button id="btn-autobattle" class="btn-small tilt-btn" aria-pressed="false" data-i18n="autoBtn">🤖 Автобой</button>
             <button id="btn-autospeed" class="btn-small tilt-btn">×1</button>
             <button id="btn-tutorial" class="btn-small tilt-btn" aria-label="Справка">?</button>
           </div>
@@ -136,7 +138,7 @@
 
       <!-- Панель Врага -->
       <aside id="enemy-panel" class="unit-panel forged-panel">
-        <button class="mobile-collapse-btn" data-target="enemy-panel-body" aria-expanded="true">Враг ▾</button>
+        <button class="mobile-collapse-btn" data-target="enemy-panel-body" aria-expanded="true" data-i18n="enemyLabel">Враг ▾</button>
         <div id="enemy-panel-body" class="unit-body">
           <div class="portrait-wrap" id="enemy-portrait-wrap">
             <div id="enemy-portrait" class="portrait"></div>
@@ -159,22 +161,24 @@
     </div>
   </main>
 
-  <!-- ЭКРАН СОБЫТИЯ / МАГАЗИНА / СВИТКА -->
+  <!-- ЭКРАН СОБЫТИЯ / МАГАЗИНА / СЮЖЕТНОГО СВИТКА / ЭПИЛОГА -->
   <main id="screen-node" class="screen" aria-label="Событие">
     <article class="node-card forged-panel parchment">
       <div id="node-icon" class="node-icon">📜</div>
+      <span id="node-kicker" class="node-kicker"></span>
       <h2 id="node-title">Событие</h2>
+      <div id="node-dialogue-box" class="node-dialogue-box" hidden></div>
       <p id="node-desc" class="node-desc"></p>
       <div id="node-extra" class="node-extra"></div>
       <div id="node-choices" class="node-choices"></div>
     </article>
   </main>
 
-  <!-- МОДАЛКА: ТАЛАНТЫ (3 ВЕТКИ × 6) -->
+  <!-- МОДАЛКА: ТАЛАНТЫ -->
   <div id="modal-talents" class="modal" hidden role="dialog" aria-modal="true" aria-label="Дерево талантов">
     <div class="modal-box forged-panel wide">
       <div class="modal-head">
-        <h2>🌳 Ветки талантов <small id="talents-points-label">(Очков: 0)</small></h2>
+        <h2>🌳 <span data-i18n="talentsTitle">Ветки талантов</span> <small id="talents-points-label">(0)</small></h2>
         <button class="btn-close" data-close="modal-talents" aria-label="Закрыть">✕</button>
       </div>
       <div id="talents-trees" class="talents-trees"></div>
@@ -185,14 +189,14 @@
   <div id="modal-gear" class="modal" hidden role="dialog" aria-modal="true" aria-label="Снаряжение и реликвии">
     <div class="modal-box forged-panel wide">
       <div class="modal-head">
-        <h2>⚔️ Снаряжение и Реликвии</h2>
+        <h2>⚔️ <span data-i18n="gearTitle">Снаряжение и Реликвии</span></h2>
         <button class="btn-close" data-close="modal-gear" aria-label="Закрыть">✕</button>
       </div>
       <div class="gear-grid">
         <div id="gear-slots" class="gear-slots"></div>
         <div id="gear-bag" class="gear-bag"></div>
       </div>
-      <h3>Синергии реликвий (Сеты)</h3>
+      <h3 data-i18n="setsTitle">Синергии реликвий (Сеты)</h3>
       <div id="relic-sets-view" class="relic-sets-view"></div>
     </div>
   </div>
@@ -201,18 +205,18 @@
   <div id="modal-chronicle" class="modal" hidden role="dialog" aria-modal="true" aria-label="Летопись похода">
     <div class="modal-box forged-panel">
       <div class="modal-head">
-        <h2>📜 Летопись Похода</h2>
+        <h2>📜 <span data-i18n="chronicleTitle">Летопись Похода</span></h2>
         <button class="btn-close" data-close="modal-chronicle" aria-label="Закрыть">✕</button>
       </div>
       <div id="chronicle-list" class="chronicle-list"></div>
     </div>
   </div>
 
-  <!-- МОДАЛКА: СОХРАНЕНИЯ (3 СЛОТА + АВТОСЕЙВ) -->
+  <!-- МОДАЛКА: СОХРАНЕНИЯ -->
   <div id="modal-saves" class="modal" hidden role="dialog" aria-modal="true" aria-label="Сохранения">
     <div class="modal-box forged-panel">
       <div class="modal-head">
-        <h2>💾 Сохранения</h2>
+        <h2>💾 <span data-i18n="savesTitle">Сохранения</span></h2>
         <button class="btn-close" data-close="modal-saves" aria-label="Закрыть">✕</button>
       </div>
       <div id="saves-list" class="saves-list"></div>
@@ -223,37 +227,37 @@
   <div id="modal-settings" class="modal" hidden role="dialog" aria-modal="true" aria-label="Настройки">
     <div class="modal-box forged-panel">
       <div class="modal-head">
-        <h2>⚙️ Настройки</h2>
+        <h2>⚙️ <span data-i18n="settingsTitle">Настройки</span></h2>
         <button class="btn-close" data-close="modal-settings" aria-label="Закрыть">✕</button>
       </div>
       <div class="settings-form">
-        <label>Качество графики
+        <label><span data-i18n="setQuality">Качество графики</span>
           <select id="set-quality">
-            <option value="low">Low (без bloom, минимум частиц)</option>
+            <option value="low">Low</option>
             <option value="medium">Medium</option>
             <option value="high" selected>High</option>
-            <option value="ultra">Ultra (600+ частиц, полный WebGL2)</option>
+            <option value="ultra">Ultra</option>
           </select>
         </label>
-        <label>Громкость музыки <span id="val-music">50%</span>
+        <label><span data-i18n="setMusic">Громкость музыки</span> <span id="val-music">50%</span>
           <input id="set-music" type="range" min="0" max="100" value="50" />
         </label>
-        <label>Громкость эффектов (SFX) <span id="val-sfx">70%</span>
+        <label><span data-i18n="setSfx">Громкость эффектов (SFX)</span> <span id="val-sfx">70%</span>
           <input id="set-sfx" type="range" min="0" max="100" value="70" />
         </label>
-        <label>Цветокоррекция (дальтонизм)
+        <label><span data-i18n="setCb">Цветокоррекция (дальтонизм)</span>
           <select id="set-cb">
-            <option value="off">Выключена</option>
-            <option value="deutan">Дейтеранопия</option>
-            <option value="protan">Протанопия</option>
-            <option value="tritan">Тританопия</option>
+            <option value="off">Off</option>
+            <option value="deutan">Deuteranopia</option>
+            <option value="protan">Protanopia</option>
+            <option value="tritan">Tritanopia</option>
           </select>
         </label>
-        <label>Размер шрифта UI
+        <label><span data-i18n="setFont">Размер шрифта UI</span>
           <select id="set-font">
-            <option value="s">S (компактный)</option>
-            <option value="m" selected>M (стандарт)</option>
-            <option value="l">L (крупный)</option>
+            <option value="s">S</option>
+            <option value="m" selected>M</option>
+            <option value="l">L</option>
           </select>
         </label>
         <label>Язык / Language
@@ -266,61 +270,58 @@
     </div>
   </div>
 
-  <!-- МОДАЛКА: СИМУЛЯТОР БАЛАНСА v4.0 -->
+  <!-- МОДАЛКА: СИМУЛЯТОР БАЛАНСА -->
   <div id="modal-balance" class="modal" hidden role="dialog" aria-modal="true" aria-label="Симулятор баланса">
     <div class="modal-box forged-panel xwide">
       <div class="modal-head">
-        <h2>⚖️ Симулятор баланса (Playtest Bot v4.0 · 10 Глав)</h2>
+        <h2>⚖️ <span data-i18n="balTitle">Симулятор баланса (Playtest Bot v4.1 · 10 Глав)</span></h2>
         <button class="btn-close" data-close="modal-balance" aria-label="Закрыть">✕</button>
       </div>
       <div class="bal-top-grid">
         <div class="bal-card">
-          <label>Забегов на класс
+          <label><span data-i18n="balRunsLabel">Забегов на класс</span>
             <select id="bal-runs">
-              <option value="50">50 (150 всего)</option>
-              <option value="100" selected>100 (300 всего)</option>
-              <option value="200">200 (600 всего)</option>
-              <option value="300">300 (900 всего)</option>
+              <option value="50">50 (150)</option>
+              <option value="100" selected>100 (300)</option>
+              <option value="200">200 (600)</option>
+              <option value="300">300 (900)</option>
             </select>
           </label>
-          <label>Стратегия бота
+          <label><span data-i18n="balStratLabel">Стратегия бота</span>
             <select id="bal-strategy">
-              <option value="optimal" selected>Оптимальная (эвристика)</option>
-              <option value="balanced">Умный (баланс)</option>
-              <option value="aggressive">Агрессивный</option>
-              <option value="defensive">Защитный</option>
-              <option value="random">Случайный</option>
+              <option value="optimal" selected>Optimal (heuristic)</option>
+              <option value="balanced">Balanced</option>
+              <option value="aggressive">Aggressive</option>
+              <option value="defensive">Defensive</option>
+              <option value="random">Random</option>
             </select>
           </label>
           <div class="bal-btn-row">
-            <button id="bal-run-btn" class="btn-primary tilt-btn">▶ Запустить</button>
+            <button id="bal-run-btn" class="btn-primary tilt-btn" data-i18n="balStartBtn">▶ Запустить</button>
             <button id="bal-export-csv" class="btn-secondary">CSV</button>
             <button id="bal-export-json" class="btn-secondary">JSON</button>
           </div>
           <div class="loading-bar-wrap"><div id="bal-progress" class="loading-bar"></div></div>
-          <small id="bal-status">Готов к запуску</small>
+          <small id="bal-status" data-i18n="balReady">Готов к запуску</small>
         </div>
         <div class="bal-card sliders-grid">
-          <label>Урон врагов <span id="bval-edmg">1.00x</span><input id="bsl-edmg" type="range" min="0.5" max="2.5" step="0.05" value="1" /></label>
-          <label>HP врагов <span id="bval-ehp">1.00x</span><input id="bsl-ehp" type="range" min="0.5" max="2.5" step="0.05" value="1" /></label>
-          <label>Лечение <span id="bval-heal">1.00x</span><input id="bsl-heal" type="range" min="0.5" max="2.0" step="0.05" value="1" /></label>
-          <label>Щит <span id="bval-shd">1.00x</span><input id="bsl-shd" type="range" min="0.5" max="2.0" step="0.05" value="1" /></label>
+          <label><span data-i18n="balEdmg">Урон врагов</span> <span id="bval-edmg">1.00x</span><input id="bsl-edmg" type="range" min="0.5" max="2.5" step="0.05" value="1" /></label>
+          <label><span data-i18n="balEhp">HP врагов</span> <span id="bval-ehp">1.00x</span><input id="bsl-ehp" type="range" min="0.5" max="2.5" step="0.05" value="1" /></label>
+          <label><span data-i18n="balHeal">Лечение</span> <span id="bval-heal">1.00x</span><input id="bsl-heal" type="range" min="0.5" max="2.0" step="0.05" value="1" /></label>
+          <label><span data-i18n="balShd">Щит</span> <span id="bval-shd">1.00x</span><input id="bsl-shd" type="range" min="0.5" max="2.0" step="0.05" value="1" /></label>
           <div class="bal-btn-row">
-            <button id="bal-apply" class="btn-secondary">✓ Применить</button>
-            <button id="bal-reset" class="btn-secondary">↺ Сброс</button>
+            <button id="bal-apply" class="btn-secondary" data-i18n="balApply">✓ Применить</button>
+            <button id="bal-reset" class="btn-secondary" data-i18n="balReset">↺ Сброс</button>
           </div>
         </div>
       </div>
-      <div id="bal-verdict" class="bal-verdict">Запустите симуляцию для анализа баланса.</div>
+      <div id="bal-verdict" class="bal-verdict" data-i18n="balPrompt">Запустите симуляцию для анализа баланса.</div>
       <div id="bal-table-wrap"></div>
       <div id="bal-chart-wrap" class="bal-chart-wrap"></div>
     </div>
   </div>
 
-  <!-- Глобальный тултип -->
   <div id="tooltip" class="tooltip" hidden role="tooltip"></div>
-
-  <!-- Точка входа ES-модулей -->
   <script type="module" src="./js/game.js"></script>
 </body>
 </html>

@@ -1,48 +1,183 @@
 /**
- * Словарь локализации RU / EN для «Хроник Пепельного Кургана» v4.0.
+ * Полный двуязычный словарь RU / EN и хелперы локализации контента.
  */
 export const DICT = {
   ru: {
     gameTitle: 'Хроники Пепельного Кургана',
-    gameSub: 'Сага Десяти Глав · Издание v4.0',
+    gameSub: 'Сага Десяти Глав · Сюжетное издание v4.1',
     startRun: 'Начать поход',
     saves: 'Сохранения (3 слота)',
     balanceBot: '⚖️ Баланс-бот',
     settings: '⚙️ Настройки',
     yourTurn: 'Ваш ход',
     enemyTurn: 'Ход врага',
-    victory: 'Победа!',
-    defeat: 'Поражение',
-    ultReady: 'УЛЬТИМЕЙТ ГОТОВ!',
-    cursedWarn: 'Проклятая руна: наносит 3 урона герою при сборе, но очищает клетку.'
+    autoBtn: '🤖 Автобой',
+    heroLabel: 'Герой ▾',
+    enemyLabel: 'Враг ▾',
+    talentsTitle: 'Ветки талантов',
+    gearTitle: 'Снаряжение и Реликвии',
+    setsTitle: 'Синергии реликвий (Сеты)',
+    chronicleTitle: 'Летопись Похода',
+    savesTitle: 'Сохранения',
+    settingsTitle: 'Настройки',
+    setQuality: 'Качество графики',
+    setMusic: 'Громкость музыки',
+    setSfx: 'Громкость эффектов (SFX)',
+    setCb: 'Цветокоррекция (дальтонизм)',
+    setFont: 'Размер шрифта UI',
+    balTitle: 'Симулятор баланса (Playtest Bot v4.1 · 10 Глав)',
+    balRunsLabel: 'Забегов на класс',
+    balStratLabel: 'Стратегия бота',
+    balStartBtn: '▶ Запустить',
+    balReady: 'Готов к запуску',
+    balEdmg: 'Урон врагов',
+    balEhp: 'HP врагов',
+    balHeal: 'Лечение',
+    balShd: 'Щит',
+    balApply: '✓ Применить',
+    balReset: '↺ Сброс',
+    balPrompt: 'Запустите симуляцию для анализа баланса.',
+    cursedWarn: 'Проклятая руна: наносит 3 урона герою при сборе, но очищает клетку.',
+    chapterScrollKicker: 'Свиток Главы',
+    continueJourney: 'Ступить на тропу →',
+    epilogueKicker: 'Финал Саги',
+    returnMenu: 'Вернуться к кургану (в меню)',
+    campTitle: 'Привал у Костра',
+    campDesc: 'Тёплое пламя отгоняет сырость и тени Нави. У костра можно перевести дух или наточить клинок.',
+    shopTitle: 'Лавка Бродячего Купца',
+    shopContinue: 'Продолжить путь',
+    equippedTitle: 'Надето',
+    bagTitle: 'Рюкзак',
+    bagEmpty: 'Рюкзак пуст.',
+    equipBtn: 'Надеть',
+    emptySlot: 'Пусто',
+    saveBtn: 'Сохранить',
+    loadBtn: 'Загрузить',
+    slotLabel: 'Слот',
+    chapterShort: 'Глава',
+    levelShort: 'Ур.',
+    shieldLabel: 'Щит',
+    manaLabel: 'Мана',
+    fatigueLabel: 'Усталость лечения',
+    phaseLabel: 'Фаза',
+    intentAtk: 'Атака',
+    intentShield: 'Щит (+16)',
+    intentCurse: 'Проклятие поля',
+    inTurns: 'Через {n} ход(а)',
+    manaCost: '{n} маны',
+    unlockLvl: 'Ур. {n}',
+    ultReady: 'ГОТОВО!',
+    pointsLabel: 'Очков',
+    defeatMsg: 'Герой пал в Пепельном Кургане. Новые тропы ждут следующего смельчака!'
   },
   en: {
     gameTitle: 'Chronicles of the Ash Kurgan',
-    gameSub: 'Ten-Chapter Saga · Edition v4.0',
+    gameSub: 'Ten-Chapter Saga · Story Edition v4.1',
     startRun: 'Begin Expedition',
     saves: 'Saves (3 Slots)',
     balanceBot: '⚖️ Balance Bot',
     settings: '⚙️ Settings',
     yourTurn: 'Your Turn',
     enemyTurn: 'Enemy Turn',
-    victory: 'Victory!',
-    defeat: 'Defeat',
-    ultReady: 'ULTIMATE READY!',
-    cursedWarn: 'Cursed Rune: deals 3 damage to hero when matched, clearing the tile.'
+    autoBtn: '🤖 Auto-Battle',
+    heroLabel: 'Hero ▾',
+    enemyLabel: 'Enemy ▾',
+    talentsTitle: 'Talent Branches',
+    gearTitle: 'Equipment & Relics',
+    setsTitle: 'Relic Synergies (Sets)',
+    chronicleTitle: 'Expedition Chronicle',
+    savesTitle: 'Saved Expeditions',
+    settingsTitle: 'Settings',
+    setQuality: 'Graphics Quality',
+    setMusic: 'Music Volume',
+    setSfx: 'Effects Volume (SFX)',
+    setCb: 'Colorblind Correction',
+    setFont: 'UI Font Size',
+    balTitle: 'Balance Simulator (Playtest Bot v4.1 · 10 Chapters)',
+    balRunsLabel: 'Runs per Class',
+    balStratLabel: 'Bot Strategy',
+    balStartBtn: '▶ Run Simulation',
+    balReady: 'Ready to run',
+    balEdmg: 'Enemy Damage',
+    balEhp: 'Enemy HP',
+    balHeal: 'Healing',
+    balShd: 'Shield',
+    balApply: '✓ Apply',
+    balReset: '↺ Reset',
+    balPrompt: 'Run a simulation to analyze 10-chapter balance.',
+    cursedWarn: 'Cursed Rune: deals 3 damage to the hero when matched, cleansing the tile.',
+    chapterScrollKicker: 'Chapter Scroll',
+    continueJourney: 'Step onto the Path →',
+    epilogueKicker: 'Saga Epilogue',
+    returnMenu: 'Return to the Kurgan (Menu)',
+    campTitle: 'Campfire Rest',
+    campDesc: 'Warm flames push back the chill of Nav. Rest your wounds or whet your blade.',
+    shopTitle: 'Wandering Merchant',
+    shopContinue: 'Continue Journey',
+    equippedTitle: 'Equipped',
+    bagTitle: 'Satchel',
+    bagEmpty: 'Your satchel is empty.',
+    equipBtn: 'Equip',
+    emptySlot: 'Empty',
+    saveBtn: 'Save',
+    loadBtn: 'Load',
+    slotLabel: 'Slot',
+    chapterShort: 'Ch.',
+    levelShort: 'Lv.',
+    shieldLabel: 'Shield',
+    manaLabel: 'Mana',
+    fatigueLabel: 'Heal Fatigue',
+    phaseLabel: 'Phase',
+    intentAtk: 'Attack',
+    intentShield: 'Shield (+16)',
+    intentCurse: 'Field Curse',
+    inTurns: 'In {n} turn(s)',
+    manaCost: '{n} mana',
+    unlockLvl: 'Lv. {n}',
+    ultReady: 'READY!',
+    pointsLabel: 'Points',
+    defeatMsg: 'The hero fell in the Ash Kurgan. New paths await the next brave soul!'
   }
 };
 
 let currentLang = 'ru';
+const listeners = [];
+
+export function onLanguageChange(fn) {
+  listeners.push(fn);
+}
+
+export function getLanguage() {
+  return currentLang;
+}
 
 export function setLanguage(lang) {
   currentLang = DICT[lang] ? lang : 'ru';
   document.documentElement.lang = currentLang;
+  document.title = currentLang === 'en'
+    ? 'Chronicles of the Ash Kurgan — v4.1'
+    : 'Хроники Пепельного Кургана — v4.1';
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
     if (DICT[currentLang][key]) el.textContent = DICT[currentLang][key];
   });
+  listeners.forEach((fn) => fn(currentLang));
 }
 
-export function t(key) {
-  return (DICT[currentLang] && DICT[currentLang][key]) || DICT.ru[key] || key;
+export function t(key, vars = {}) {
+  let str = (DICT[currentLang] && DICT[currentLang][key]) || DICT.ru[key] || key;
+  Object.entries(vars).forEach(([k, v]) => {
+    str = str.replace(`{${k}}`, String(v));
+  });
+  return str;
+}
+
+/** Возвращает локализованное поле объекта (например, obj.nameEn при lang === 'en') */
+export function loc(obj, field) {
+  if (!obj) return '';
+  if (currentLang === 'en') {
+    const enKey = field + 'En';
+    if (obj[enKey] !== undefined) return obj[enKey];
+  }
+  return obj[field] || '';
 }

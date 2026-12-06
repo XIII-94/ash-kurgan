@@ -2,10 +2,10 @@ import { CHAPTERS, GameState, createRunState, saveToSlot } from './state.js';
 import { Audio } from './audio.js';
 import { VFX } from './vfx.js';
 import { Combat } from './combat.js';
-import { renderMap, openNodeScreen } from './map.js';
+import { renderMap, openNodeScreen, openChapterScroll, openEpilogueScreen } from './map.js';
 import { initBalanceUI } from './balance.js';
 import { initUI, showScreen, renderClassSelector, updateTopHUD, updateCombatUI } from './ui.js';
-import { t } from './i18n.js';
+import { t, setLanguage, onLanguageChange, getLanguage } from './i18n.js';
 
 let selectedClass = 'vityaz';
 
@@ -22,19 +22,27 @@ async function runLoader() {
     if (bio) bio.textContent = titles[i - 1];
     if (bar) bar.style.width = `${i * 33}%`;
     if (pct) pct.textContent = `${i * 33}%`;
-    await new Promise((r) => setTimeout(r, 160));
+    await new Promise((r) => setTimeout(r, 140));
   }
   if (bar) bar.style.width = '100%'; if (pct) pct.textContent = '100%';
   const screen = document.getElementById('loading-screen');
   if (screen) { screen.classList.add('fade-out'); setTimeout(() => screen.remove(), 520); }
 }
 
-function goToMap() {
+/** Открывает карту главы (или межглавный сюжетный свиток в начале новой главы) */
+function goToMap(withIntroScroll = false) {
   const run = GameState.run, ch = CHAPTERS[run.chapter - 1] || CHAPTERS[0];
   VFX.setBiome(ch.biome, run.chapter);
   Audio.setMusicMode('ambient');
-  showScreen('screen-map');
   updateTopHUD();
+
+  if (withIntroScroll) {
+    showScreen('screen-node');
+    openChapterScroll(() => goToMap(false));
+    return;
+  }
+
+  showScreen('screen-map');
   renderMap((node) => {
     if (node.type === 'combat' || node.type === 'elite' || node.type === 'boss') {
       showScreen('screen-combat');
@@ -42,7 +50,7 @@ function goToMap() {
       Combat.startBattle(node.type === 'combat' ? 'normal' : node.type);
     } else {
       showScreen('screen-node');
-      openNodeScreen(node, () => goToMap());
+      openNodeScreen(node, () => goToMap(false));
     }
   });
 }
@@ -50,16 +58,42 @@ function goToMap() {
 async function bootstrap() {
   await VFX.init();
   initBalanceUI();
-  initUI({ onLoadRun: () => goToMap() });
+  initUI({ onLoadRun: () => goToMap(false) });
 
   const rerenderClasses = () => renderClassSelector(selectedClass, (id) => { selectedClass = id; rerenderClasses(); });
   rerenderClasses();
 
+  // Реактивное обновление открытого экрана при смене языка RU/EN
+  onLanguageChange(() => {
+    rerenderClasses();
+    if (GameState.run) {
+      updateTopHUD();
+      if (Combat.active) updateCombatUI(Combat, (idx) => Combat.useSkill(idx));
+      else if (document.getElementById('screen-map')?.classList.contains('active')) goToMap(false);
+    }
+  });
+
+  // Быстрая кнопка переключения языка RU / EN в главном меню
+  document.getElementById('btn-lang-quick')?.addEventListener('click', () => {
+    const next = getLanguage() === 'ru' ? 'en' : 'ru';
+    GameState.settings.lang = next;
+    const sel = document.getElementById('set-lang');
+    if (sel) sel.value = next;
+    setLanguage(next);
+  });
+
+  // Кнопка повторного чтения свитка текущей главы в верхнем HUD
+  document.getElementById('btn-story-recap')?.addEventListener('click', () => {
+    if (!GameState.run || Combat.active) return;
+    goToMap(true);
+  });
+
+  // Старт похода открывает Пролог (Свиток Главы I)
   document.getElementById('btn-start-run')?.addEventListener('click', () => {
     Audio.init();
     GameState.run = createRunState(selectedClass);
     saveToSlot('auto');
-    goToMap();
+    goToMap(true);
   });
 
   const toggleBal = () => { const m = document.getElementById('modal-balance'); if (m) m.hidden = !m.hidden; };
@@ -89,16 +123,18 @@ async function bootstrap() {
       const run = GameState.run;
       if (wasBoss) {
         if (run.chapter >= 10) {
-          const ending = run.align >= 20 ? 'Светлый Рассвет' : run.align <= -20 ? 'Трон Пепла' : 'Равновесие Кургана';
-          alert(`ПОБЕДА! Вы прошли все 10 глав!\nКонцовка: «${ending}»\nЗолото: ${run.gold}, Уровень: ${run.level}`);
-          showScreen('screen-menu'); return;
+          showScreen('screen-node');
+          openEpilogueScreen(() => showScreen('screen-menu'));
+          return;
         }
         run.chapter++; run.map = null; saveToSlot('auto');
+        goToMap(true);
+        return;
       }
-      goToMap();
+      goToMap(false);
     },
     onDefeat: () => {
-      alert('Герой пал в Пепельном Кургане. Попробуйте другой билд или ветку талантов!');
+      alert(t('defeatMsg'));
       showScreen('screen-menu');
     }
   });

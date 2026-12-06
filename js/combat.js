@@ -4,6 +4,7 @@ import {
 } from './state.js';
 import { Audio } from './audio.js';
 import { VFX } from './vfx.js';
+import { loc, getLanguage } from './i18n.js';
 
 const GRID = 8;
 
@@ -19,10 +20,22 @@ class CombatEngine {
 
   setCallbacks(cbs) { this.callbacks = cbs; }
 
+  /** Показывает реплику героя или босса в боевом диалоговом окне */
+  showDialogue(speaker, quote) {
+    const bar = document.getElementById('combat-dialogue-bar');
+    const spEl = document.getElementById('dialogue-speaker');
+    const qEl = document.getElementById('dialogue-quote');
+    if (!bar || !spEl || !qEl || !quote) return;
+    bar.hidden = false;
+    spEl.textContent = speaker + ':';
+    qEl.textContent = quote;
+  }
+
   startBattle(kind = 'normal') {
     const run = GameState.run;
     const ch = CHAPTERS[run.chapter - 1] || CHAPTERS[0];
     const derived = getDerivedStats(run);
+    const isEn = getLanguage() === 'en';
 
     this.active = true; this.busy = false; this.turnCount = 1; this.selected = null;
     this.heroShield = Math.min(Math.round(derived.maxHp * derived.shieldCap), derived.startShield);
@@ -38,19 +51,35 @@ class CombatEngine {
     const maxHp = Math.round(baseHp * (isBoss ? FORMULAS.enemyHpMult : hpScale));
     const atk = Math.round(baseAtk * (isBoss ? FORMULAS.enemyDmgMult : atkScale));
 
+    const regionRu = ch.name.split(':')[1]?.trim() || 'Кургана';
+    const regionEn = ch.nameEn.split(':')[1]?.trim() || 'Kurgan';
+
     this.enemy = {
       kind, isBoss,
-      name: isBoss ? ch.boss.name : isElite ? `Страж ${ch.name.split(':')[1] || 'Кургана'}` : `Тварь ${ch.name.split(':')[1] || 'Тропы'}`,
+      name: isBoss
+        ? loc(ch.boss, 'name')
+        : isElite
+          ? (isEn ? `Warden of ${regionEn}` : `Страж: ${regionRu}`)
+          : (isEn ? `Fiend of ${regionEn}` : `Тварь: ${regionRu}`),
+      bossLines: isBoss ? (isEn ? ch.boss.linesEn : ch.boss.lines) : null,
       hp: maxHp, maxHp, atk, shield: isBoss ? 15 : 0, phase: 1, cd: 2, intent: 'attack',
       statuses: { burn: 0, freeze: 0, weaken: 0, vuln: 0, poison: 0 }
     };
+
+    // Диалоговое вступление
+    if (isBoss && this.enemy.bossLines?.[0]) {
+      this.showDialogue(this.enemy.name, this.enemy.bossLines[0]);
+    } else {
+      const cls = CLASSES[run.classId];
+      this.showDialogue(loc(cls, 'name'), loc(cls, 'quote'));
+    }
 
     this._initBoard();
     VFX.setBoardRef(this.board, this.selected, this.cursor);
     Audio.setMusicMode(isBoss ? 'boss' : 'combat');
     document.getElementById('bg-stage')?.classList.remove('boss-rage');
     this._bindInputHandlers();
-    this._log(`Бой начат: ${this.enemy.name} (${this.enemy.maxHp} HP).`);
+    this._log(isEn ? `Battle started: ${this.enemy.name} (${this.enemy.maxHp} HP).` : `Бой начат: ${this.enemy.name} (${this.enemy.maxHp} HP).`);
     this._syncUI();
     if (this.autoBattle) this._scheduleAutoMove();
   }
@@ -89,21 +118,23 @@ class CombatEngine {
     else if (skill.id === 's3') { this._addHeroShield(16); this._healHero(12); }
     else if (skill.id === 's4') { this._damageEnemy(Math.round(derived.atk * 3.2), false); VFX.spawnLightning(3, 0, 3, 7); Audio.playLightning(); }
 
-    this._log(`Применено умение: ${skill.name}.`);
+    const isEn = getLanguage() === 'en';
+    this._log(isEn ? `Used skill: ${loc(skill, 'name')}.` : `Применено умение: ${loc(skill, 'name')}.`);
     this._syncUI(); this._checkBattleEnd();
   }
 
   useUltimate() {
     if (!this.active || this.busy) return;
-    const run = GameState.run, derived = getDerivedStats(run);
+    const run = GameState.run, derived = getDerivedStats(run), cls = CLASSES[run.classId];
     if (this.ultCharge < derived.ultNeed) return;
     this.ultCharge = 0; Audio.playLightning(); VFX.screenFlash(0.45, 140);
+    this.showDialogue(loc(cls, 'name'), loc(cls, 'quote'));
 
     if (run.classId === 'vityaz') { this._damageEnemy(Math.round(derived.atk * 3.5), true); this._addHeroShield(25); this.enemy.statuses.vuln = 2; }
     else if (run.classId === 'vedunya') { this.enemy.statuses.freeze = 1; this.enemy.statuses.poison += 8; this._healHero(24); }
     else { for (let i = 0; i < 3; i++) this._damageEnemy(Math.round(derived.atk * 1.4), false, 0.25); this.enemy.statuses.burn = 3; }
 
-    this._log(`УЛЬТИМЕЙТ: ${CLASSES[run.classId].ultName}!`);
+    this._log(`ULTIMATE: ${loc(cls, 'ultName')}!`);
     this._syncUI(); this._checkBattleEnd();
   }
 
@@ -188,10 +219,11 @@ class CombatEngine {
 
   async _resolveCascades(initialGroups) {
     let groups = initialGroups, combo = 0;
+    const isEn = getLanguage() === 'en';
     while (groups.length > 0 && this.active) {
       combo++;
       const comboEl = document.getElementById('combo-indicator');
-      if (comboEl) { comboEl.hidden = combo < 2; comboEl.textContent = `Комбо ×${combo}`; }
+      if (comboEl) { comboEl.hidden = combo < 2; comboEl.textContent = isEn ? `Combo ×${combo}` : `Комбо ×${combo}`; }
       if (combo >= 3) VFX.screenFlash(0.3, 80);
       Audio.playMatch(combo);
 
@@ -265,7 +297,8 @@ class CombatEngine {
     if (!ignoreShield && this.enemy.shield > 0) { const blk = Math.min(this.enemy.shield, dmg); this.enemy.shield -= blk; dmg -= blk; }
     this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
     Audio.playHit(isCrit);
-    VFX.spawnFloatingText(isCrit ? `КРИТ -${dmg}!` : `-${dmg}`, isCrit ? '#ffd166' : '#ff5e5e', isCrit);
+    const critWord = getLanguage() === 'en' ? 'CRIT' : 'КРИТ';
+    VFX.spawnFloatingText(isCrit ? `${critWord} -${dmg}!` : `-${dmg}`, isCrit ? '#ffd166' : '#ff5e5e', isCrit);
     if (this.callbacks.onEnemyHit) this.callbacks.onEnemyHit(isCrit);
     this._checkBossPhase();
   }
@@ -278,7 +311,9 @@ class CombatEngine {
       this.enemy.phase = newPhase; this.enemy.atk = Math.round(this.enemy.atk * 1.14); this.enemy.shield += 18;
       document.getElementById('bg-stage')?.classList.add('boss-rage');
       VFX.screenFlash(0.4, 140);
-      this._log(`⚡ ${this.enemy.name} входит в Фазу ${newPhase}/3!`);
+      const quote = this.enemy.bossLines?.[newPhase - 1];
+      if (quote) this.showDialogue(this.enemy.name, quote);
+      this._log(getLanguage() === 'en' ? `⚡ ${this.enemy.name} enters Phase ${newPhase}/3!` : `⚡ ${this.enemy.name} входит в Фазу ${newPhase}/3!`);
     }
   }
 
@@ -297,14 +332,19 @@ class CombatEngine {
   }
 
   async _endHeroTurn() {
-    const run = GameState.run, derived = getDerivedStats(run);
+    const run = GameState.run, derived = getDerivedStats(run), isEn = getLanguage() === 'en';
     this.turnCount++; this.heroMana = Math.min(run.maxMana, this.heroMana + derived.manaRegen);
     if (this.enemy.statuses.burn > 0) { this.enemy.hp = Math.max(0, this.enemy.hp - 4); this.enemy.statuses.burn--; }
     if (this.enemy.statuses.poison > 0) { this.enemy.hp = Math.max(0, this.enemy.hp - this.enemy.statuses.poison); this.enemy.statuses.poison = Math.max(0, this.enemy.statuses.poison - 1); }
     if (this._checkBattleEnd()) return;
 
-    if (this.enemy.statuses.freeze > 0) { this.enemy.statuses.freeze--; this._log(`${this.enemy.name} заморожен!`); }
-    else { this.enemy.cd--; if (this.enemy.cd <= 0) { await this._delay(220); this._executeEnemyIntent(); } }
+    if (this.enemy.statuses.freeze > 0) {
+      this.enemy.statuses.freeze--;
+      this._log(isEn ? `${this.enemy.name} is frozen!` : `${this.enemy.name} заморожен!`);
+    } else {
+      this.enemy.cd--;
+      if (this.enemy.cd <= 0) { await this._delay(220); this._executeEnemyIntent(); }
+    }
 
     ['weaken', 'vuln'].forEach((k) => { if (this.enemy.statuses[k] > 0) this.enemy.statuses[k]--; if (this.heroStatuses[k] > 0) this.heroStatuses[k]--; });
     if (this.heroStatuses.bleed > 0) { run.hp = Math.max(0, run.hp - this.heroStatuses.bleed * 2); this.heroStatuses.bleed--; }
@@ -312,18 +352,20 @@ class CombatEngine {
   }
 
   _executeEnemyIntent() {
-    const run = GameState.run;
+    const run = GameState.run, isEn = getLanguage() === 'en';
     let dmg = this.enemy.atk;
     if (this.enemy.statuses.weaken > 0) dmg = Math.round(dmg * 0.75);
-    if (this.enemy.intent === 'shield') { this.enemy.shield += 16; this._log(`${this.enemy.name} укрывается щитом (+16).`); }
-    else if (this.enemy.intent === 'curse') {
+    if (this.enemy.intent === 'shield') {
+      this.enemy.shield += 16;
+      this._log(isEn ? `${this.enemy.name} raises a shield (+16).` : `${this.enemy.name} укрывается щитом (+16).`);
+    } else if (this.enemy.intent === 'curse') {
       for (let i = 0; i < 2; i++) { const rr = Math.floor(Math.random() * GRID), cc = Math.floor(Math.random() * GRID); if (this.board[rr][cc]) this.board[rr][cc].cursed = true; }
-      this._log(`${this.enemy.name} проклинает руны на поле!`);
+      this._log(isEn ? `${this.enemy.name} curses runes on the board!` : `${this.enemy.name} проклинает руны на поле!`);
     } else {
       const blk = Math.min(this.heroShield, dmg); this.heroShield -= blk; const rem = dmg - blk;
       run.hp = Math.max(0, run.hp - rem); Audio.playHit(false);
       if (this.callbacks.onHeroHit) this.callbacks.onHeroHit();
-      this._log(`${this.enemy.name} атакует: ${rem} урона (блок ${blk}).`);
+      this._log(isEn ? `${this.enemy.name} strikes for ${rem} dmg (blocked ${blk}).` : `${this.enemy.name} атакует: ${rem} урона (блок ${blk}).`);
     }
     const intents = ['attack', 'attack', 'shield', 'curse'];
     this.enemy.intent = intents[Math.floor(Math.random() * intents.length)];
@@ -331,7 +373,7 @@ class CombatEngine {
   }
 
   _checkBattleEnd() {
-    const run = GameState.run;
+    const run = GameState.run, isEn = getLanguage() === 'en';
     if (this.enemy.hp <= 0) {
       this.active = false; clearTimeout(this.autoTimer); Audio.playFatalBlow(); VFX.screenFlash(0.55, 220);
       const xpGain = this.enemy.isBoss ? 55 : this.enemy.kind === 'elite' ? 35 : 22;
@@ -340,16 +382,19 @@ class CombatEngine {
       while (run.xp >= FORMULAS.xpToNext(run.level)) {
         run.xp -= FORMULAS.xpToNext(run.level); run.level++; run.talentPoints++;
         const cls = CLASSES[run.classId]; run.maxHp += cls.hpPerLvl; run.hp = Math.min(getDerivedStats(run).maxHp, run.hp + cls.hpPerLvl); run.atk += cls.atkPerLvl;
-        Audio.playLevelUp(); run.chronicle.push(`Достигнут ${run.level}-й уровень! Получено очко таланта.`);
+        Audio.playLevelUp();
+        run.chronicle.push(isEn ? `Reached Level ${run.level}! Gained 1 Talent Point.` : `Достигнут ${run.level}-й уровень! Получено очко таланта.`);
       }
       if (this.enemy.kind !== 'normal' && Math.random() < 0.75) {
         const eq = EQUIPMENT_POOL[Math.floor(Math.random() * EQUIPMENT_POOL.length)];
-        run.bag.push({ ...eq }); run.chronicle.push(`Добыто снаряжение: ${eq.name}.`);
+        run.bag.push({ ...eq });
+        run.chronicle.push(isEn ? `Looted gear: ${loc(eq, 'name')}.` : `Добыто снаряжение: ${loc(eq, 'name')}.`);
       }
       if (this.enemy.isBoss) {
         const pool = RELICS.filter((r) => !run.relics.includes(r.id));
         if (pool.length) run.relics.push(pool[Math.floor(Math.random() * pool.length)].id);
         run.stats.bossesDefeated++;
+        run.chronicle.push(isEn ? `Defeated boss: ${this.enemy.name}!` : `Повержен владыка главы: ${this.enemy.name}!`);
       }
       saveToSlot('auto');
       setTimeout(() => { if (this.callbacks.onVictory) this.callbacks.onVictory(this.enemy.isBoss, xpGain, goldGain); }, 650);
