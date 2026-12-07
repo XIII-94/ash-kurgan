@@ -4,7 +4,7 @@
 export const DICT = {
   ru: {
     gameTitle: 'Хроники Пепельного Кургана',
-    gameSub: 'Сага Десяти Глав · Сюжетное издание v4.4.1',
+    gameSub: 'Сага Десяти Глав · Сюжетное издание v4.4.2',
     startRun: 'Начать поход',
     saves: 'Сохранения (3 слота)',
     balanceBot: '⚖️ Баланс-бот',
@@ -25,7 +25,7 @@ export const DICT = {
     setSfx: 'Громкость эффектов (SFX)',
     setCb: 'Цветокоррекция (дальтонизм)',
     setFont: 'Размер шрифта UI',
-    balTitle: 'Симулятор баланса (Playtest Bot v4.4.1 · 10 Глав)',
+    balTitle: 'Симулятор баланса (Playtest Bot v4.4.2 · 10 Глав)',
     balRunsLabel: 'Забегов на класс',
     balStratLabel: 'Стратегия бота',
     balStartBtn: '▶ Запустить',
@@ -96,7 +96,7 @@ export const DICT = {
   },
   en: {
     gameTitle: 'Chronicles of the Ash Kurgan',
-    gameSub: 'Ten-Chapter Saga · Story Edition v4.4.1',
+    gameSub: 'Ten-Chapter Saga · Story Edition v4.4.2',
     startRun: 'Begin Expedition',
     saves: 'Saves (3 Slots)',
     balanceBot: '⚖️ Balance Bot',
@@ -117,7 +117,7 @@ export const DICT = {
     setSfx: 'Effects Volume (SFX)',
     setCb: 'Colorblind Correction',
     setFont: 'UI Font Size',
-    balTitle: 'Balance Simulator (Playtest Bot v4.4.1 · 10 Chapters)',
+    balTitle: 'Balance Simulator (Playtest Bot v4.4.2 · 10 Chapters)',
     balRunsLabel: 'Runs per Class',
     balStratLabel: 'Bot Strategy',
     balStartBtn: '▶ Run Simulation',
@@ -203,8 +203,8 @@ export function setLanguage(lang) {
   currentLang = DICT[lang] ? lang : 'ru';
   document.documentElement.lang = currentLang;
   document.title = currentLang === 'en'
-    ? 'Chronicles of the Ash Kurgan — v4.4.1'
-    : 'Хроники Пепельного Кургана — v4.4.1';
+    ? 'Chronicles of the Ash Kurgan — v4.4.2'
+    : 'Хроники Пепельного Кургана — v4.4.2';
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
     if (DICT[currentLang][key]) el.textContent = DICT[currentLang][key];

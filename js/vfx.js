@@ -176,8 +176,11 @@ class VFXEngine {
 
     for (let r = 0; r < GRID; r++) {
       for (let c = 0; c < GRID; c++) {
-        ctx.fillStyle = (r + c) % 2 === 0 ? '#14111d' : '#1b1727';
+        ctx.fillStyle = (r + c) % 2 === 0 ? '#0d0b14' : '#151221';
         ctx.fillRect(c * size, r * size, size, size);
+        ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(c * size + 0.5, r * size + 0.5, size - 1, size - 1);
       }
     }
 
@@ -197,31 +200,53 @@ class VFXEngine {
         const breathe = 1 + Math.sin(this.time * 2.1 + r * 0.7 + c) * 0.02;
         const lift = isSel ? -6 : -(gem.bounce || 0);
         const cx = (c + 0.5) * size, cy = (r + 0.5) * size - (gem.fallOffset || 0) + lift;
-        const rad = size * 0.37 * breathe, meta = RUNE_TYPES[gem.type] || RUNE_TYPES[0];
+        const rad = size * 0.40 * breathe, meta = RUNE_TYPES[gem.type] || RUNE_TYPES[0];
 
-        ctx.fillStyle = 'rgba(0,0,0,0.45)';
-        ctx.beginPath(); ctx.ellipse(cx + 3, (r + 0.5) * size + rad * 0.75, rad * 0.82, rad * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+        // Мягкая тень под камнем
+        ctx.fillStyle = 'rgba(0,0,0,0.58)';
+        ctx.beginPath(); ctx.ellipse(cx + 2, (r + 0.5) * size + rad * 0.78, rad * 0.78, rad * 0.28, 0, 0, Math.PI * 2); ctx.fill();
 
-        const g = ctx.createRadialGradient(cx - rad * 0.3, cy - rad * 0.3, rad * 0.1, cx, cy, rad);
-        g.addColorStop(0, '#ffffff'); g.addColorStop(0.28, meta.hex); g.addColorStop(1, '#120d1a');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        for (let i = 0; i < 6; i++) {
-          const a = (Math.PI / 3) * i - Math.PI / 6;
-          i === 0 ? ctx.moveTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad) : ctx.lineTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+        // Свечение выделенной или спецруны
+        if (isSel || gem.special || gem.cursed) {
+          ctx.save();
+          ctx.globalAlpha = isSel ? 0.55 : 0.35 + Math.sin(this.time * 5) * 0.15;
+          ctx.fillStyle = gem.cursed ? '#ff1e4d' : isSel ? '#ffffff' : meta.hex;
+          ctx.beginPath(); ctx.arc(cx, cy, rad * 1.15, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
         }
-        ctx.closePath(); ctx.fill();
 
-        ctx.lineWidth = isSel ? 3 : 1.5;
-        ctx.strokeStyle = isSel ? '#ffffff' : gem.cursed ? '#ff2a55' : 'rgba(255,255,255,0.55)';
+        // Основное тело кристалла уникальной формы
+        const g = ctx.createRadialGradient(cx - rad * 0.28, cy - rad * 0.32, rad * 0.08, cx, cy, rad * 1.15);
+        g.addColorStop(0, meta.light || '#ffffff');
+        g.addColorStop(0.45, meta.hex);
+        g.addColorStop(1, meta.dark || '#120d1a');
+        ctx.fillStyle = g;
+        this._traceGemShape(ctx, meta.shape || 'diamond', cx, cy, rad);
+        ctx.fill();
+
+        // Внутренняя грань для объёма и контраста
+        ctx.fillStyle = 'rgba(255,255,255,0.20)';
+        this._traceGemShape(ctx, meta.shape || 'diamond', cx - rad * 0.06, cy - rad * 0.10, rad * 0.58);
+        ctx.fill();
+
+        // Тёмный внешний контур + яркая кромка
+        ctx.lineWidth = isSel ? 3.2 : 2;
+        ctx.strokeStyle = isSel ? '#ffffff' : gem.cursed ? '#ff2a55' : (meta.light || 'rgba(255,255,255,0.85)');
+        this._traceGemShape(ctx, meta.shape || 'diamond', cx, cy, rad);
         ctx.stroke();
 
-        ctx.font = `${Math.floor(size * 0.34)}px sans-serif`;
+        // Чёткий символ с тёмной тенью
+        ctx.save();
+        ctx.font = `${Math.floor(size * 0.33)}px sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0,0,0,0.92)';
+        ctx.shadowBlur = 4;
+        ctx.shadowOffsetY = 1;
         const glyph = gem.special === 'line' ? '⚡' : gem.special === 'bomb' ? '💥' : gem.special === 'color' ? '🌌' : gem.special === 'rainbow' ? '🌈' : gem.cursed ? '💀' : meta.icon;
         ctx.fillText(glyph, cx, cy + 1);
+        ctx.restore();
 
-        if (isCur) { ctx.strokeStyle = 'rgba(229,169,60,0.75)'; ctx.lineWidth = 2; ctx.strokeRect(c * size + 2, r * size + 2, size - 4, size - 4); }
+        if (isCur) { ctx.strokeStyle = 'rgba(229,169,60,0.85)'; ctx.lineWidth = 2; ctx.strokeRect(c * size + 2, r * size + 2, size - 4, size - 4); }
       }
     }
 
@@ -244,6 +269,57 @@ class VFXEngine {
       ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
     }
     ctx.globalAlpha = 1; ctx.restore();
+  }
+
+  _traceGemShape(ctx, shape, cx, cy, r) {
+    ctx.beginPath();
+    if (shape === 'diamond') {
+      // Острый вытянутый ромб (Алый Клинок)
+      ctx.moveTo(cx, cy - r * 1.06);
+      ctx.lineTo(cx + r * 0.86, cy);
+      ctx.lineTo(cx, cy + r * 1.06);
+      ctx.lineTo(cx - r * 0.86, cy);
+      ctx.closePath();
+    } else if (shape === 'drop') {
+      // Капля / кристалл воды (Лазурная Мана)
+      ctx.moveTo(cx, cy - r * 1.04);
+      ctx.bezierCurveTo(cx + r * 0.95, cy - r * 0.15, cx + r * 0.92, cy + r * 0.98, cx, cy + r * 0.98);
+      ctx.bezierCurveTo(cx - r * 0.92, cy + r * 0.98, cx - r * 0.95, cy - r * 0.15, cx, cy - r * 1.04);
+      ctx.closePath();
+    } else if (shape === 'emerald') {
+      // Срезанный восьмиугольник-изумруд (Жизнецвет)
+      const k = r * 0.88, c = r * 0.44;
+      ctx.moveTo(cx - c, cy - k); ctx.lineTo(cx + c, cy - k);
+      ctx.lineTo(cx + k, cy - c); ctx.lineTo(cx + k, cy + c);
+      ctx.lineTo(cx + c, cy + k); ctx.lineTo(cx - c, cy + k);
+      ctx.lineTo(cx - k, cy + c); ctx.lineTo(cx - k, cy - c);
+      ctx.closePath();
+    } else if (shape === 'shield') {
+      // Геральдический щит (Янтарный Щит)
+      ctx.moveTo(cx - r * 0.86, cy - r * 0.78);
+      ctx.lineTo(cx + r * 0.86, cy - r * 0.78);
+      ctx.lineTo(cx + r * 0.82, cy + r * 0.10);
+      ctx.quadraticCurveTo(cx + r * 0.55, cy + r * 0.78, cx, cy + r * 1.02);
+      ctx.quadraticCurveTo(cx - r * 0.55, cy + r * 0.78, cx - r * 0.82, cy + r * 0.10);
+      ctx.closePath();
+    } else if (shape === 'triangle') {
+      // Перевёрнутый треугольник-клык (Аметист Нави)
+      ctx.moveTo(cx - r * 0.96, cy - r * 0.72);
+      ctx.lineTo(cx + r * 0.96, cy - r * 0.72);
+      ctx.lineTo(cx, cy + r * 1.02);
+      ctx.closePath();
+    } else if (shape === 'star') {
+      // 8-лучевая солярная звезда (Солнце Ярилы)
+      for (let i = 0; i < 16; i++) {
+        const a = (Math.PI / 8) * i - Math.PI / 2;
+        const rr = i % 2 === 0 ? r * 1.06 : r * 0.62;
+        const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+        i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    } else {
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    }
   }
 
   _updateFloaters() {

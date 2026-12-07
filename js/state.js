@@ -22,12 +22,12 @@ export const FORMULAS = {
 };
 
 export const RUNE_TYPES = [
-  { id: 'sword',  name: 'Алый Клинок',   nameEn: 'Crimson Blade', color: 0xe63946, hex: '#e63946', icon: '⚔️' },
-  { id: 'mana',   name: 'Лазурная Мана', nameEn: 'Azure Mana',    color: 0x3ba3f8, hex: '#3ba3f8', icon: '💧' },
-  { id: 'heal',   name: 'Жизнецвет',     nameEn: 'Lifebloom',     color: 0x38c97a, hex: '#38c97a', icon: '🌿' },
-  { id: 'shield', name: 'Золотой Щит',   nameEn: 'Golden Shield', color: 0xf2c94c, hex: '#f2c94c', icon: '🛡️' },
-  { id: 'poison', name: 'Аметист Нави',  nameEn: 'Nav Amethyst',  color: 0xb55cff, hex: '#b55cff', icon: '☠️' },
-  { id: 'sun',    name: 'Солнце Ярилы',  nameEn: 'Yarilo Sun',    color: 0xffd166, hex: '#ffd166', icon: '☀️' }
+  { id: 'sword',  shape: 'diamond',  name: 'Алый Клинок',   nameEn: 'Crimson Blade', color: 0xff2e4c, hex: '#ff2e4c', light: '#ff9eb0', dark: '#7a091b', icon: '⚔️' },
+  { id: 'mana',   shape: 'drop',     name: 'Лазурная Мана', nameEn: 'Azure Mana',    color: 0x00c8ff, hex: '#00c8ff', light: '#b3f3ff', dark: '#004c7a', icon: '💧' },
+  { id: 'heal',   shape: 'emerald',  name: 'Жизнецвет',     nameEn: 'Lifebloom',     color: 0x22e56b, hex: '#22e56b', light: '#b5ffd1', dark: '#075c26', icon: '🌿' },
+  { id: 'shield', shape: 'shield',   name: 'Янтарный Щит',  nameEn: 'Amber Shield',  color: 0xff8c1a, hex: '#ff8c1a', light: '#ffd699', dark: '#7a3500', icon: '🛡️' },
+  { id: 'poison', shape: 'triangle', name: 'Аметист Нави',  nameEn: 'Nav Amethyst',  color: 0xd946ff, hex: '#d946ff', light: '#f6b8ff', dark: '#540a70', icon: '☠️' },
+  { id: 'sun',    shape: 'star',     name: 'Солнце Ярилы',  nameEn: 'Yarilo Sun',    color: 0xfff059, hex: '#fff059', light: '#ffffff', dark: '#8c6f00', icon: '☀️' }
 ];
 
 export const CLASSES = {
