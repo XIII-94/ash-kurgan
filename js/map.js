@@ -41,8 +41,8 @@ export function generateChapterMap() {
       if (colIdx === 6) type = 'boss';
       else if (colIdx === 0) type = i === 0 ? 'combat' : 'event';
       else if (colIdx === 5) type = i === 0 ? 'camp' : 'shop';
-      else if (colIdx === 2 && i === 1 && !storyPlaced) { type = 'story'; storyPlaced = true; }
-      else if (colIdx === 1) type = ['combat', 'story', 'shrine'][i % 3];
+      else if (colIdx === 1 && i === 1 && !storyPlaced) { type = 'story'; storyPlaced = true; }
+      else if (colIdx === 1) type = ['combat', 'event', 'shrine'][i % 3];
       else if (colIdx === 2) type = ['combat', 'elite', 'treasure', 'event'][i % 4];
       else if (colIdx === 3) type = ['elite', 'shrine', 'combat', 'shop'][i % 4];
       else if (colIdx === 4) type = ['combat', 'treasure', 'elite'][i % 3];
@@ -142,7 +142,7 @@ export function openBossConfrontation(onStartFight) {
   addChoice(choicesEl, isEn ? '“I fear neither ash nor death!” (+2 Base Attack, -5 Ash)' : '«Я не боюсь ни пепла, ни смерти!» (+2 к Атаке, -5 Пепел)', () => {
     run.align -= 5;
     run.atk += 2;
-    onStartFight({});
+    onStartFight({ atkBonus: 2 });
   });
 }
 
@@ -272,9 +272,15 @@ export function openNodeScreen(node, onDone) {
   const descEl = document.getElementById('node-desc'), extraEl = document.getElementById('node-extra'), choicesEl = document.getElementById('node-choices');
   kickerEl.textContent = ''; dlgEl.hidden = true; extraEl.innerHTML = ''; choicesEl.innerHTML = '';
 
-  // Глубокая многоступенчатая сюжетная встреча главы (v4.4)
+  // Глубокая многоступенчатая сюжетная встреча главы (не более 1 раза за главу)
   if (node.type === 'story') {
+    if (!Array.isArray(run.seenStories)) run.seenStories = [];
     const dlg = STORY_DIALOGUES[Math.min(STORY_DIALOGUES.length - 1, run.chapter - 1)];
+    if (run.seenStories.includes(dlg.chapter)) {
+      // Если сюжетный диалог этой главы уже пройден (например, на старом сейве) — показываем уникальное событие
+      return openNodeScreen({ ...node, type: 'event' }, onDone);
+    }
+    run.seenStories.push(dlg.chapter);
     const cls = CLASSES[run.classId];
     iconEl.innerHTML = dlg.portrait
       ? `<div class="dialogue-header-portrait"><img src="./assets/portraits/${dlg.portrait}.webp" alt="" onerror="this.parentElement.textContent='${dlg.icon}'" /></div>`
@@ -386,7 +392,7 @@ export function openNodeScreen(node, onDone) {
       { label: `⚔️ ${loc(eq, 'name')} — ${eqPrice} 🪙`, buy: () => { if (run.gold >= eqPrice) { run.gold -= eqPrice; run.bag.push({ ...eq }); } } }
     ].forEach((item) => {
       const b = document.createElement('button'); b.className = 'shop-item'; b.textContent = item.label;
-      b.onclick = () => { item.buy(); b.disabled = true; descEl.textContent = isEn ? `Remaining: ${run.gold} 🪙.` : `Осталось: ${run.gold} 🪙.`; saveToSlot('auto'); };
+      b.onclick = () => { item.buy(); Audio.playBuy(); b.disabled = true; descEl.textContent = isEn ? `Remaining: ${run.gold} 🪙.` : `Осталось: ${run.gold} 🪙.`; saveToSlot('auto'); };
       grid.appendChild(b);
     });
     extraEl.appendChild(grid);

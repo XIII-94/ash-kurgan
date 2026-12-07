@@ -78,18 +78,19 @@ function simulateSingleRun(classId, strategy, cfg) {
   for (let ch = 1; ch <= 10; ch++) {
     const chData = CHAPTERS[ch - 1];
     const encounters = [
-      { hp: Math.round(130 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(14 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
-      { hp: Math.round(140 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(15 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
+      { hp: Math.round(135 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(14 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
+      { hp: Math.round(145 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(15 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
       { hp: Math.round(180 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(17 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
-      { hp: Math.round(chData.boss.hp * cfg.ehp), atk: Math.round(chData.boss.atk * cfg.edmg), boss: true }
+      { hp: Math.round(chData.boss.hp * 1.2 * cfg.ehp), atk: Math.round(chData.boss.atk * 1.2 * cfg.edmg), boss: true }
     ];
     for (const enc of encounters) {
       battles++;
       let eHp = enc.hp, eAtk = enc.atk, shield = classId === 'vityaz' ? 12 : 6, bTurn = 0, phase = 1;
       while (hp > 0 && eHp > 0 && bTurn < 45) {
         bTurn++; turns++;
-        const cascadeMult = 1 + (Math.random() < 0.35 ? FORMULAS.cascadeStepBonus : 0);
-        const dmgRoll = atk * (1.05 + Math.random() * 0.70) * stratSkill * cascadeMult * (Math.random() < crit ? 1.65 : 1);
+        const hasCascade = Math.random() < 0.35;
+        const cascadeMult = hasCascade ? (1 + FORMULAS.cascadeStepBonus) * 0.86 : 1;
+        const dmgRoll = atk * (1.02 + Math.random() * 0.65) * stratSkill * cascadeMult * (Math.random() < crit ? 1.65 : 1);
         eHp -= Math.round(dmgRoll + (classId === 'vedunya' ? 4 + level * 0.8 : 1.5));
 
         const fatigue = bTurn <= FORMULAS.fatigueStartTurn ? 1 : Math.max(FORMULAS.fatigueMin, 1 - (bTurn - FORMULAS.fatigueStartTurn) * FORMULAS.fatigueStep);
@@ -98,7 +99,7 @@ function simulateSingleRun(classId, strategy, cfg) {
 
         if (enc.boss && eHp > 0) {
           const r = eHp / enc.hp, np = r <= 0.3 ? 3 : r <= 0.6 ? 2 : 1;
-          if (np > phase) { phase = np; eAtk = Math.round(eAtk * 1.12); }
+          if (np > phase) { phase = np; eAtk = Math.round(eAtk * 1.14); }
         }
         if (eHp > 0 && bTurn % 2 === 0) { const hit = Math.round(eAtk * (0.84 + Math.random() * 0.32)); const blk = Math.min(shield, hit); shield -= blk; hp -= (hit - blk); }
       }

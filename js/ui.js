@@ -116,7 +116,7 @@ export function updateCombatUI(combat, onUseSkill) {
     cls.skills.forEach((sk, idx) => {
       const unlocked = run.level >= sk.unlockLvl;
       const b = document.createElement('button'); b.className = 'skill-btn tilt-btn'; b.disabled = !unlocked || combat.heroMana < sk.mana;
-      b.innerHTML = `<strong>${loc(sk, 'name')}</strong><small>${unlocked ? t('manaCost', { n: sk.mana }) : t('unlockLvl', { n: sk.unlockLvl })}</small>`;
+      b.innerHTML = `<strong>${unlocked ? '' : '🔒 '}${loc(sk, 'name')}</strong><small>${unlocked ? t('manaCost', { n: sk.mana }) : t('unlockLvl', { n: sk.unlockLvl })}</small>`;
       attachTooltip(b, loc(sk, 'name'), loc(sk, 'desc')); b.onclick = () => onUseSkill(idx); skillsBar.appendChild(b);
     });
   }
@@ -139,8 +139,14 @@ export function updateCombatUI(combat, onUseSkill) {
     setBar('enemy-shield', en.shield, Math.max(20, en.shield), `${t('shieldLabel')}: ${en.shield}`);
 
     const intentBox = document.getElementById('enemy-intent');
+    const effAtk = en.statuses.weaken > 0 ? Math.round(en.atk * 0.75) : en.atk;
+    const toHp = Math.max(0, effAtk - combat.heroShield);
+    const atkLabel = combat.heroShield > 0
+      ? `${t('intentAtk')} ${effAtk} → ${toHp > 0 ? `${toHp} HP` : (getLanguage() === 'en' ? 'Block' : 'Блок')}`
+      : `${t('intentAtk')} (${effAtk})`;
+
     const intentMap = {
-      attack: { cls: 'atk', icon: '⚔️', title: `${t('intentAtk')} (${en.atk})` },
+      attack: { cls: 'atk', icon: '⚔️', title: atkLabel },
       shield: { cls: 'def', icon: '🛡️', title: t('intentShield') },
       curse:  { cls: 'debuff', icon: '💀', title: t('intentCurse') }
     }[en.intent] || { cls: 'atk', icon: '⚔️', title: t('intentAtk') };
@@ -151,7 +157,31 @@ export function updateCombatUI(combat, onUseSkill) {
     renderStatuses('enemy-statuses', en.statuses);
   }
   renderStatuses('hero-statuses', combat.heroStatuses);
+  renderRuneSynergyChips(run);
   updateTopHUD();
+}
+
+function renderRuneSynergyChips(run) {
+  const host = document.getElementById('hero-statuses');
+  if (!host || !run) return;
+  const relics = run.relics || [];
+  const isEn = getLanguage() === 'en';
+  const tags = [];
+  if (relics.some((id) => ['r_f1', 'r_f2', 'r_f3', 'r_f4', 'r_f5'].includes(id))) {
+    tags.push(isEn ? '🔥 3+ Red/Sun: Burn' : '🔥 3+ Алых/Солнц: Ожог');
+  }
+  if (relics.some((id) => ['r_w1', 'r_w2', 'r_w3', 'r_w4', 'r_w5'].includes(id))) {
+    tags.push(isEn ? '💧 4+ Blue: +Mana' : '💧 4+ Лазурных: +Мана');
+  }
+  if (relics.some((id) => ['r_e1', 'r_e2', 'r_e3', 'r_e4', 'r_e5'].includes(id))) {
+    tags.push(isEn ? '🛡️ 4+ Green/Amber: +Shield' : '🛡️ 4+ Зелён./Янтарн.: +Щит');
+  }
+  if (relics.some((id) => ['r_a1', 'r_a2', 'r_a3', 'r_a4', 'r_a5'].includes(id))) {
+    tags.push(isEn ? '☠️ 4+ Violet: +Poison/Vuln' : '☠️ 4+ Фиолет.: +Яд/Уязв.');
+  }
+  if (tags.length) {
+    host.innerHTML += tags.map((tStr) => `<span class="status-chip synergy-chip">${tStr}</span>`).join('');
+  }
 }
 
 function setBar(prefix, val, max, text, hasTrail = false) {

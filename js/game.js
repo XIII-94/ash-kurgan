@@ -123,26 +123,37 @@ async function bootstrap() {
     onUpdateUI: (c) => updateCombatUI(c, (idx) => Combat.useSkill(idx)),
     onEnemyHit: (isCrit) => {
       const p = document.getElementById('enemy-portrait'); if (!p) return;
-      p.classList.add('hit-shake'); if (isCrit) p.classList.add('crit-flash');
-      setTimeout(() => p.classList.remove('hit-shake', 'crit-flash'), 280);
+      p.classList.add('hit-shake', isCrit ? 'crit-flash' : 'hit-flash');
+      setTimeout(() => p.classList.remove('hit-shake', 'crit-flash', 'hit-flash'), 280);
     },
     onHeroHit: () => {
       const p = document.getElementById('hero-portrait'); if (!p) return;
-      p.classList.add('hit-shake'); setTimeout(() => p.classList.remove('hit-shake'), 280);
+      p.classList.add('hit-shake', 'hit-flash');
+      setTimeout(() => p.classList.remove('hit-shake', 'hit-flash'), 280);
     },
-    onVictory: (wasBoss) => {
-      const run = GameState.run;
-      if (wasBoss) {
-        if (run.chapter >= 10) {
-          showScreen('screen-node');
-          openEpilogueScreen(() => showScreen('screen-menu'));
+    onVictory: (summary) => {
+      const run = GameState.run, isEn = getLanguage() === 'en';
+      const lines = [
+        `${isEn ? 'Defeated' : 'Повержен'}: ${summary.enemyName}`,
+        `+${summary.xpGain} XP  ·  +${summary.goldGain} 🪙`
+      ];
+      if (summary.leveledUp) lines.push(isEn ? `⭐ Level Up! Now Level ${summary.newLevel} (+1 Talent Point)` : `⭐ Новый уровень: ${summary.newLevel} (+1 очко таланта)`);
+      if (summary.lootName) lines.push(`${isEn ? '⚔️ Gear' : '⚔️ Снаряжение'}: ${summary.lootName}`);
+      if (summary.relicName) lines.push(`${isEn ? '✨ Relic' : '✨ Реликвия'}: ${summary.relicName}`);
+
+      showInfoModal(isEn ? 'Victory!' : 'Победа!', lines.join('\n'), () => {
+        if (summary.isBoss) {
+          if (run.chapter >= 10) {
+            showScreen('screen-node');
+            openEpilogueScreen(() => showScreen('screen-menu'));
+            return;
+          }
+          run.chapter++; run.map = null; saveToSlot('auto');
+          goToMap(true);
           return;
         }
-        run.chapter++; run.map = null; saveToSlot('auto');
-        goToMap(true);
-        return;
-      }
-      goToMap(false);
+        goToMap(false);
+      });
     },
     onDefeat: () => {
       showInfoModal(t('defeatTitle'), t('defeatMsg'), () => showScreen('screen-menu'));
@@ -158,7 +169,10 @@ function showInfoModal(title, body, onClose = null) {
   document.getElementById('info-modal-title').textContent = title;
   document.getElementById('info-modal-body').textContent = body;
   const ok = document.getElementById('info-modal-ok');
-  if (ok) ok.onclick = () => { m.hidden = true; if (onClose) onClose(); };
+  const finish = () => { m.hidden = true; window.removeEventListener('keydown', onKey); if (onClose) onClose(); };
+  const onKey = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); finish(); } };
+  if (ok) ok.onclick = finish;
+  window.addEventListener('keydown', onKey);
   m.hidden = false;
 }
 

@@ -125,6 +125,18 @@ class VFXEngine {
     this.floaters.push({ el, x: layer.clientWidth * (0.3 + Math.random() * 0.4), y: layer.clientHeight * 0.45, vx: (Math.random() - 0.5) * 2.4, vy: isCrit ? -5.5 : -3.8, life: 1 });
   }
 
+  spawnPortraitText(wrapId, text, color = '#ffd166', isCrit = false) {
+    const wrap = document.getElementById(wrapId);
+    if (!wrap) return this.spawnFloatingText(text, color, isCrit);
+    const el = document.createElement('div');
+    el.className = 'portrait-floater';
+    el.textContent = text;
+    el.style.color = color;
+    if (isCrit) el.style.fontSize = '1.45rem';
+    wrap.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
   _cellSize() { return (this.boardCanvas?.clientWidth || 480) / GRID; }
 
   _startLoop() {

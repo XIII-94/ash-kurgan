@@ -46,13 +46,16 @@ class CombatEngine {
     const hpScale = FORMULAS.chapterHpScale(run.chapter) * FORMULAS.enemyHpMult;
     const atkScale = FORMULAS.chapterAtkScale(run.chapter) * FORMULAS.enemyDmgMult;
     const isBoss = kind === 'boss', isElite = kind === 'elite';
-    const baseHp = isBoss ? ch.boss.hp : isElite ? 180 : 135;
-    const baseAtk = isBoss ? ch.boss.atk : isElite ? 17 : 14;
+    const baseHp = isBoss ? Math.round(ch.boss.hp * 1.2) : isElite ? 180 : 135;
+    const baseAtk = isBoss ? Math.round(ch.boss.atk * 1.2) : isElite ? 17 : 14;
     const maxHp = Math.round(baseHp * (isBoss ? FORMULAS.enemyHpMult : hpScale));
     const atk = Math.round(baseAtk * (isBoss ? FORMULAS.enemyDmgMult : atkScale));
 
-    if (preBuff?.shield) this.heroShield += preBuff.shield;
-    if (preBuff?.mana) this.heroMana = Math.min(run.maxMana, this.heroMana + preBuff.mana);
+    const stanceNotes = [];
+    if (preBuff?.shield) { this.heroShield += preBuff.shield; stanceNotes.push(isEn ? `+${preBuff.shield} Shield` : `+${preBuff.shield} Щита`); }
+    if (preBuff?.mana) { this.heroMana = Math.min(run.maxMana, this.heroMana + preBuff.mana); stanceNotes.push(isEn ? `+${preBuff.mana} Mana` : `+${preBuff.mana} Маны`); }
+    if (preBuff?.atkBonus) { stanceNotes.push(isEn ? `+${preBuff.atkBonus} Atk` : `+${preBuff.atkBonus} Атаки`); }
+    if (stanceNotes.length) this._log(isEn ? `Pre-battle stance active: ${stanceNotes.join(', ')}.` : `Стойка перед боем: ${stanceNotes.join(', ')}.`);
     this._lowHpSpoken = false;
 
     const roster = CHAPTER_ENEMIES[run.chapter] || CHAPTER_ENEMIES[1];
@@ -141,7 +144,8 @@ class CombatEngine {
     else if (run.classId === 'vedunya') { this.enemy.statuses.freeze = 1; this.enemy.statuses.poison += 8; this._healHero(24); }
     else { for (let i = 0; i < 3; i++) this._damageEnemy(Math.round(derived.atk * 1.4), false, 0.25); this.enemy.statuses.burn = 3; }
 
-    this._log(`ULTIMATE: ${loc(cls, 'ultName')}!`);
+    const ultTag = getLanguage() === 'en' ? 'ULTIMATE' : 'УЛЬТА';
+    this._log(`${ultTag}: ${loc(cls, 'ultName')}!`);
     this._syncUI(); this._checkBattleEnd();
   }
 
@@ -235,12 +239,18 @@ class CombatEngine {
       Audio.playMatch(combo);
 
       const toClear = new Set(), specialsToSpawn = [];
+      let bonusUltCharge = 0;
       for (const g of groups) {
         g.cells.forEach((p) => toClear.add(`${p.r},${p.c}`));
         const anchor = g.cells[0];
-        if (g.cells.length >= 5) specialsToSpawn.push({ r: anchor.r, c: anchor.c, type: g.type, special: g.isCross ? 'rainbow' : 'color' });
-        else if (g.isCross) specialsToSpawn.push({ r: anchor.r, c: anchor.c, type: g.type, special: 'bomb' });
-        else if (g.cells.length === 4) {
+        if (g.cells.length >= 5) {
+          bonusUltCharge += 2;
+          specialsToSpawn.push({ r: anchor.r, c: anchor.c, type: g.type, special: g.isCross ? 'rainbow' : 'color' });
+        } else if (g.isCross) {
+          bonusUltCharge += 2;
+          specialsToSpawn.push({ r: anchor.r, c: anchor.c, type: g.type, special: 'bomb' });
+        } else if (g.cells.length === 4) {
+          bonusUltCharge += 1;
           specialsToSpawn.push({ r: anchor.r, c: anchor.c, type: g.type, special: 'line' });
           if (GameState.run.relics.includes('r_a2')) {
             const maxM = GameState.run.maxMana + (GameState.run.relics.includes('r_w2') ? 5 : 0);
@@ -270,7 +280,7 @@ class CombatEngine {
       });
       for (const sp of specialsToSpawn) this.board[sp.r][sp.c] = { type: sp.type, special: sp.special, cursed: false, fallOffset: 0, fallVel: 0, bounce: 0 };
 
-      this._applyMatchEffects(counts, combo, cursedHits);
+      this._applyMatchEffects(counts, combo, cursedHits, bonusUltCharge);
       this._refillBoard(); this._syncUI();
       await this._delay(Math.max(110, 300 / this.autoSpeed));
       if (this.enemy.hp <= 0) break;
@@ -278,15 +288,20 @@ class CombatEngine {
     }
   }
 
-  _applyMatchEffects(counts, combo, cursedHits) {
-    const run = GameState.run, derived = getDerivedStats(run), mult = 1 + (combo - 1) * FORMULAS.cascadeStepBonus;
-    this.ultCharge = Math.min(derived.ultNeed, this.ultCharge + 1);
-    if (this.ultCharge % 2 === 0) Audio.playUltTick(this.ultCharge);
+  _applyMatchEffects(counts, combo, cursedHits, bonusUltCharge = 0) {
+    const run = GameState.run, derived = getDerivedStats(run);
+    const isEn = getLanguage() === 'en';
+    const cascadeDamp = combo === 1 ? 1 : Math.max(0.55, 1 - (combo - 1) * 0.14);
+    const mult = (1 + (combo - 1) * (FORMULAS.cascadeStepBonus + (derived.cascadeBonus || 0))) * cascadeDamp;
+    const prevUlt = this.ultCharge;
+    this.ultCharge = Math.min(derived.ultNeed, this.ultCharge + 1 + bonusUltCharge);
+    if (Math.floor(this.ultCharge / 2) > Math.floor(prevUlt / 2)) Audio.playUltTick(this.ultCharge);
 
     if (cursedHits > 0) {
       const dmg = cursedHits * (run.talents.includes('uti5') ? 1 : FORMULAS.cursedSelfDmg);
       run.hp = Math.max(1, run.hp - dmg);
-      VFX.spawnFloatingText(`-${dmg} 💀`, '#ff4d6d');
+      VFX.spawnPortraitText('hero-portrait-wrap', `-${dmg} 💀`, '#ff4d6d');
+      this._log(isEn ? `Cleansed ${cursedHits} cursed rune(s) for ${dmg} backlash dmg.` : `Очищено проклятых рун: ${cursedHits} (ответный урон: ${dmg}).`);
     }
 
     const atkGems = counts[0] + counts[5];
@@ -299,7 +314,84 @@ class CombatEngine {
     if (counts[1] + counts[5] > 0) this.heroMana = Math.min(run.maxMana, this.heroMana + Math.round((counts[1] * 2.4 + counts[5]) * mult));
     if (counts[2] > 0) this._healHero(Math.round(counts[2] * 3.4 * mult));
     if (counts[3] > 0) this._addHeroShield(Math.round(counts[3] * 3.6 * mult));
-    if (counts[4] > 0) { const p = Math.max(1, Math.round(counts[4] * 1.1 * derived.poisonPct)); this.enemy.statuses.poison += p; VFX.spawnFloatingText(`+${p} ☠️`, '#b55cff'); }
+    if (counts[4] > 0) {
+      const p = Math.max(1, Math.round(counts[4] * 1.1 * derived.poisonPct));
+      this.enemy.statuses.poison += p;
+      VFX.spawnPortraitText('enemy-portrait-wrap', `+${p} ☠️`, '#b55cff');
+    }
+    this._applyElementRuneSynergy(counts, combo);
+  }
+
+  _inflictCursedRunes(count = 2) {
+    let placed = 0, tries = 0;
+    while (placed < count && tries < 64) {
+      tries++;
+      const rr = Math.floor(Math.random() * GRID), cc = Math.floor(Math.random() * GRID);
+      const cell = this.board[rr]?.[cc];
+      if (cell && !cell.cursed && !cell.special) {
+        cell.cursed = true;
+        placed++;
+      }
+    }
+    if (placed > 0) Audio.playCurse();
+    return placed;
+  }
+
+  _applyElementRuneSynergy(counts, combo) {
+    const run = GameState.run;
+    if (!run || !this.enemy || this.enemy.hp <= 0) return;
+    const isEn = getLanguage() === 'en';
+    const relics = run.relics || [];
+
+    const fireGems = counts[0] + counts[5];
+    if (fireGems >= 4 || (relics.some((id) => ['r_f1', 'r_f2', 'r_f3', 'r_f4', 'r_f5'].includes(id)) && fireGems >= 3 && combo >= 2)) {
+      const burnAdd = relics.includes('r_f4') ? 3 : 2;
+      this.enemy.statuses.burn = Math.max(this.enemy.statuses.burn, burnAdd);
+      VFX.spawnPortraitText('enemy-portrait-wrap', isEn ? `🔥 Burn ${burnAdd}t` : `🔥 Ожог ${burnAdd}х`, '#ff7b47');
+    }
+
+    if (counts[1] >= 4) {
+      const bonusMana = relics.includes('r_w2') || relics.includes('r_w4') ? 5 : 3;
+      this.heroMana = Math.min(run.maxMana, this.heroMana + bonusMana);
+      VFX.spawnPortraitText('hero-portrait-wrap', isEn ? `💧 +${bonusMana} Mana` : `💧 +${bonusMana} Маны`, '#3ba3f8');
+      Audio.playRuneResonance();
+    }
+
+    if (counts[2] >= 4 || counts[3] >= 4) {
+      const bonusShield = relics.some((id) => ['r_e1', 'r_e2', 'r_e3', 'r_e4', 'r_e5'].includes(id)) ? 12 : 8;
+      this._addHeroShield(bonusShield);
+      if (counts[2] >= 4) this._healHero(8);
+    }
+
+    if (counts[4] >= 4) {
+      const bonusPoison = relics.includes('r_w3') ? 4 : 2;
+      this.enemy.statuses.poison += bonusPoison;
+      this.enemy.statuses.vuln = Math.max(this.enemy.statuses.vuln, 1);
+      VFX.spawnPortraitText('enemy-portrait-wrap', isEn ? `☠️ +${bonusPoison} & Vuln` : `☠️ +${bonusPoison} и Уязв.`, '#d946ff');
+      Audio.playRuneResonance();
+    }
+  }
+
+  _shuffleBoardPreserveSpecials() {
+    const cells = [];
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const g = this.board[r]?.[c];
+        if (g) cells.push({ type: g.type, special: g.special, cursed: g.cursed });
+      }
+    }
+    for (let i = cells.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cells[i], cells[j]] = [cells[j], cells[i]];
+    }
+    let idx = 0;
+    for (let r = 0; r < GRID; r++) {
+      for (let c = 0; c < GRID; c++) {
+        const item = cells[idx++];
+        if (item) this.board[r][c] = { ...item, fallOffset: 0, fallVel: 0, bounce: 3 };
+      }
+    }
+    VFX.setBoardRef(this.board, this.selected, this.cursor);
   }
 
   _damageEnemy(rawDmg, ignoreShield = false, bonusCrit = 0) {
@@ -315,7 +407,7 @@ class CombatEngine {
     this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
     Audio.playHit(isCrit);
     const critWord = getLanguage() === 'en' ? 'CRIT' : 'КРИТ';
-    VFX.spawnFloatingText(isCrit ? `${critWord} -${dmg}!` : `-${dmg}`, isCrit ? '#ffd166' : '#ff5e5e', isCrit);
+    VFX.spawnPortraitText('enemy-portrait-wrap', isCrit ? `${critWord} -${dmg}!` : `-${dmg}`, isCrit ? '#ffd166' : '#ff5e5e', isCrit);
     if (this.callbacks.onEnemyHit) this.callbacks.onEnemyHit(isCrit);
     this._checkBossPhase();
   }
@@ -326,7 +418,11 @@ class CombatEngine {
     const newPhase = ratio <= 0.30 ? 3 : ratio <= 0.60 ? 2 : 1;
     if (newPhase > this.enemy.phase) {
       this.enemy.phase = newPhase; this.enemy.atk = Math.round(this.enemy.atk * 1.14); this.enemy.shield += 18;
+      this._inflictCursedRunes(newPhase >= 3 ? 3 : 2);
+      if (newPhase === 2) this.enemy.intent = 'attack';
+      else if (newPhase === 3) { this.enemy.intent = 'attack'; this.enemy.cd = 1; }
       document.getElementById('bg-stage')?.classList.add('boss-rage');
+      Audio.playPhaseShift();
       VFX.screenFlash(0.4, 140);
       const quote = this.enemy.bossLines?.[newPhase - 1];
       if (quote) this.showDialogue(this.enemy.name, quote);
@@ -339,13 +435,18 @@ class CombatEngine {
     const fatigue = this.turnCount <= FORMULAS.fatigueStartTurn ? 1 : Math.max(FORMULAS.fatigueMin, 1 - (this.turnCount - FORMULAS.fatigueStartTurn) * FORMULAS.fatigueStep);
     const finalHeal = Math.max(1, Math.round(amount * FORMULAS.healMult * derived.healPct * fatigue));
     run.hp = Math.min(derived.maxHp, run.hp + finalHeal);
-    Audio.playHeal(); VFX.spawnFloatingText(`+${finalHeal} HP`, '#38c97a');
+    Audio.playHeal();
+    VFX.spawnPortraitText('hero-portrait-wrap', `+${finalHeal} HP`, '#38c97a');
   }
 
   _addHeroShield(amount) {
     const derived = getDerivedStats(GameState.run);
-    this.heroShield = Math.min(Math.round(derived.maxHp * derived.shieldCap), this.heroShield + Math.round(amount * FORMULAS.shieldMult * derived.shieldPct));
+    const gain = Math.round(amount * FORMULAS.shieldMult * derived.shieldPct);
+    const cap = Math.round(derived.maxHp * derived.shieldCap);
+    const actual = Math.max(0, Math.min(cap, this.heroShield + gain) - this.heroShield);
+    this.heroShield += actual;
     Audio.playShield();
+    if (actual > 0) VFX.spawnPortraitText('hero-portrait-wrap', `+${actual} 🛡️`, '#f2c94c');
   }
 
   async _endHeroTurn() {
@@ -377,11 +478,13 @@ class CombatEngine {
       this.enemy.shield += 16;
       this._log(isEn ? `${this.enemy.name} raises a shield (+16).` : `${this.enemy.name} укрывается щитом (+16).`);
     } else if (this.enemy.intent === 'curse') {
-      for (let i = 0; i < 2; i++) { const rr = Math.floor(Math.random() * GRID), cc = Math.floor(Math.random() * GRID); if (this.board[rr][cc]) this.board[rr][cc].cursed = true; }
-      this._log(isEn ? `${this.enemy.name} curses runes on the board!` : `${this.enemy.name} проклинает руны на поле!`);
+      const placed = this._inflictCursedRunes(2);
+      this._log(isEn ? `${this.enemy.name} curses ${placed} runes on the board!` : `${this.enemy.name} проклинает рун на поле: ${placed}.`);
     } else {
       const derived = getDerivedStats(run); const blk = Math.min(this.heroShield, dmg); this.heroShield -= blk; const rem = dmg - blk; if (blk > 0 && derived.thorns > 0) this.enemy.hp = Math.max(0, this.enemy.hp - derived.thorns);
       run.hp = Math.max(0, run.hp - rem); Audio.playHit(false);
+      if (rem > 0) VFX.spawnPortraitText('hero-portrait-wrap', `-${rem}`, '#ff5e5e');
+      else { Audio.playBlock(); VFX.spawnPortraitText('hero-portrait-wrap', isEn ? `BLOCK (${blk})` : `БЛОК (${blk})`, '#f2c94c'); }
       if (this.callbacks.onHeroHit) this.callbacks.onHeroHit();
       const maxH = getDerivedStats(run).maxHp;
       if (!this._lowHpSpoken && run.hp > 0 && run.hp / maxH < 0.32) {
@@ -401,10 +504,14 @@ class CombatEngine {
     if (this.enemy.hp <= 0) {
       this.active = false; clearTimeout(this.autoTimer); Audio.playFatalBlow(); VFX.screenFlash(0.55, 220);
       const xpGain = this.enemy.isBoss ? 55 : this.enemy.kind === 'elite' ? 35 : 22;
-      const derivedEnd = getDerivedStats(run); const goldGain = Math.round((this.enemy.isBoss ? 65 : 28) * (1 + derivedEnd.goldPct)); if (derivedEnd.postBattleHeal > 0) run.hp = Math.min(derivedEnd.maxHp, run.hp + derivedEnd.postBattleHeal);
+      const derivedEnd = getDerivedStats(run);
+      const goldGain = Math.round((this.enemy.isBoss ? 65 : 28) * (1 + derivedEnd.goldPct));
+      if (derivedEnd.postBattleHeal > 0) run.hp = Math.min(derivedEnd.maxHp, run.hp + derivedEnd.postBattleHeal);
       run.xp += xpGain; run.gold += goldGain; run.stats.battlesWon++;
+
+      let leveledUp = false, lootName = null, relicName = null;
       while (run.xp >= FORMULAS.xpToNext(run.level)) {
-        run.xp -= FORMULAS.xpToNext(run.level); run.level++; run.talentPoints++;
+        run.xp -= FORMULAS.xpToNext(run.level); run.level++; run.talentPoints++; leveledUp = true;
         const cls = CLASSES[run.classId]; run.maxHp += cls.hpPerLvl; run.hp = Math.min(getDerivedStats(run).maxHp, run.hp + cls.hpPerLvl); run.atk += cls.atkPerLvl;
         Audio.playLevelUp();
         run.chronicle.push(isEn ? `Reached Level ${run.level}! Gained 1 Talent Point.` : `Достигнут ${run.level}-й уровень! Получено очко таланта.`);
@@ -412,16 +519,22 @@ class CombatEngine {
       if (this.enemy.kind !== 'normal' && Math.random() < 0.75) {
         const eq = EQUIPMENT_POOL[Math.floor(Math.random() * EQUIPMENT_POOL.length)];
         run.bag.push({ ...eq });
-        run.chronicle.push(isEn ? `Looted gear: ${loc(eq, 'name')}.` : `Добыто снаряжение: ${loc(eq, 'name')}.`);
+        lootName = loc(eq, 'name');
+        run.chronicle.push(isEn ? `Looted gear: ${lootName}.` : `Добыто снаряжение: ${lootName}.`);
       }
       if (this.enemy.isBoss) {
         const pool = RELICS.filter((r) => !run.relics.includes(r.id) && !(run.relicBag || []).includes(r.id));
-        if (pool.length) run.relics.push(pool[Math.floor(Math.random() * pool.length)].id);
+        if (pool.length) {
+          const rel = pool[Math.floor(Math.random() * pool.length)];
+          run.relics.push(rel.id);
+          relicName = `${rel.icon} ${loc(rel, 'name')}`;
+        }
         run.stats.bossesDefeated++;
         run.chronicle.push(isEn ? `Defeated boss: ${this.enemy.name}!` : `Повержен владыка главы: ${this.enemy.name}!`);
       }
       saveToSlot('auto');
-      setTimeout(() => { if (this.callbacks.onVictory) this.callbacks.onVictory(this.enemy.isBoss, xpGain, goldGain); }, 650);
+      const summary = { isBoss: this.enemy.isBoss, enemyName: this.enemy.name, xpGain, goldGain, leveledUp, newLevel: run.level, lootName, relicName };
+      setTimeout(() => { if (this.callbacks.onVictory) this.callbacks.onVictory(summary); }, 700);
       return true;
     }
     if (run.hp <= 0) { this.active = false; clearTimeout(this.autoTimer); if (this.callbacks.onDefeat) this.callbacks.onDefeat(); return true; }
@@ -466,7 +579,7 @@ class CombatEngine {
     this.autoTimer = setTimeout(() => {
       if (!this.active || this.busy || !this.autoBattle) return;
       const mv = this._findBestMove();
-      if (mv) this._attemptSwap(mv.a, mv.b); else { this._initBoard(); this._scheduleAutoMove(); }
+      if (mv) this._attemptSwap(mv.a, mv.b); else { this._shuffleBoardPreserveSpecials(); this._scheduleAutoMove(); }
     }, Math.max(120, 480 / this.autoSpeed));
   }
 

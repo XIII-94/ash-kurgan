@@ -461,7 +461,7 @@ export function createRunState(classId = 'vityaz') {
     talentPoints: 1, talents: [], gold: 40, align: 0,
     hp: cls.hp, maxHp: cls.hp, atk: cls.atk, crit: cls.crit, maxMana: cls.maxMana,
     relics: [], relicBag: [], equipment: { weapon: null, armor: null, amulet: null },
-    bag: [], flags: {}, seenEvents: [], chronicle: [`Начат поход за класс «${cls.name}».`],
+    bag: [], flags: {}, seenEvents: [], seenStories: [], chronicle: [`Начат поход за класс «${cls.name}».`],
     map: null, stats: { battlesWon: 0, bossesDefeated: 0 }
   };
 }
@@ -501,6 +501,7 @@ export function loadFromSlot(slot = 'auto') {
     GameState.run = JSON.parse(raw).run;
     if (!Array.isArray(GameState.run.relicBag)) GameState.run.relicBag = [];
     if (!Array.isArray(GameState.run.seenEvents)) GameState.run.seenEvents = [];
+    if (!Array.isArray(GameState.run.seenStories)) GameState.run.seenStories = [];
     return GameState.run;
   } catch (_) { return null; }
 }
