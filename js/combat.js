@@ -1,5 +1,5 @@
 import {
-  FORMULAS, CLASSES, CHAPTERS, RUNE_TYPES, EQUIPMENT_POOL, RELICS,
+  FORMULAS, CLASSES, CHAPTERS, CHAPTER_ENEMIES, RUNE_TYPES, EQUIPMENT_POOL, RELICS,
   GameState, getDerivedStats, saveToSlot
 } from './state.js';
 import { Audio } from './audio.js';
@@ -31,7 +31,7 @@ class CombatEngine {
     qEl.textContent = quote;
   }
 
-  startBattle(kind = 'normal') {
+  startBattle(kind = 'normal', preBuff = null) {
     const run = GameState.run;
     const ch = CHAPTERS[run.chapter - 1] || CHAPTERS[0];
     const derived = getDerivedStats(run);
@@ -51,24 +51,30 @@ class CombatEngine {
     const maxHp = Math.round(baseHp * (isBoss ? FORMULAS.enemyHpMult : hpScale));
     const atk = Math.round(baseAtk * (isBoss ? FORMULAS.enemyDmgMult : atkScale));
 
-    const regionRu = ch.name.split(':')[1]?.trim() || 'Кургана';
-    const regionEn = ch.nameEn.split(':')[1]?.trim() || 'Kurgan';
+    if (preBuff?.shield) this.heroShield += preBuff.shield;
+    if (preBuff?.mana) this.heroMana = Math.min(run.maxMana, this.heroMana + preBuff.mana);
+    this._lowHpSpoken = false;
+
+    const roster = CHAPTER_ENEMIES[run.chapter] || CHAPTER_ENEMIES[1];
+    const picked = isBoss ? null : (isElite
+      ? roster.elite[Math.floor(Math.random() * roster.elite.length)]
+      : roster.normal[Math.floor(Math.random() * roster.normal.length)]);
 
     this.enemy = {
       kind, isBoss,
-      name: isBoss
-        ? loc(ch.boss, 'name')
-        : isElite
-          ? (isEn ? `Warden of ${regionEn}` : `Страж: ${regionRu}`)
-          : (isEn ? `Fiend of ${regionEn}` : `Тварь: ${regionRu}`),
+      name: isBoss ? loc(ch.boss, 'name') : loc(picked, 'name'),
+      icon: isBoss ? '👑' : (picked?.icon || '💀'),
       bossLines: isBoss ? (isEn ? ch.boss.linesEn : ch.boss.lines) : null,
+      battleCry: picked ? loc(picked, 'line') : null,
       hp: maxHp, maxHp, atk, shield: isBoss ? 15 : 0, phase: 1, cd: 2, intent: 'attack',
       statuses: { burn: 0, freeze: 0, weaken: 0, vuln: 0, poison: 0 }
     };
 
-    // Диалоговое вступление
+    // Живое диалоговое вступление
     if (isBoss && this.enemy.bossLines?.[0]) {
       this.showDialogue(this.enemy.name, this.enemy.bossLines[0]);
+    } else if (this.enemy.battleCry) {
+      this.showDialogue(this.enemy.name, this.enemy.battleCry);
     } else {
       const cls = CLASSES[run.classId];
       this.showDialogue(loc(cls, 'name'), loc(cls, 'quote'));
@@ -365,6 +371,12 @@ class CombatEngine {
       const blk = Math.min(this.heroShield, dmg); this.heroShield -= blk; const rem = dmg - blk;
       run.hp = Math.max(0, run.hp - rem); Audio.playHit(false);
       if (this.callbacks.onHeroHit) this.callbacks.onHeroHit();
+      const maxH = getDerivedStats(run).maxHp;
+      if (!this._lowHpSpoken && run.hp > 0 && run.hp / maxH < 0.32) {
+        this._lowHpSpoken = true;
+        const cls = CLASSES[run.classId];
+        this.showDialogue(loc(cls, 'name'), isEn ? '“Not yet... I will not fall before the Kurgan!”' : '«Ещё рано... я не паду перед Курганом!»');
+      }
       this._log(isEn ? `${this.enemy.name} strikes for ${rem} dmg (blocked ${blk}).` : `${this.enemy.name} атакует: ${rem} урона (блок ${blk}).`);
     }
     const intents = ['attack', 'attack', 'shield', 'curse'];

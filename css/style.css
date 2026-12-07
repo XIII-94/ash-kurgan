@@ -251,3 +251,43 @@ select, input[type="range"] { width: 100%; padding: 6px; border-radius: 6px; bac
   .bal-top-grid, .gear-grid { grid-template-columns: 1fr; }
   .skills-bar { grid-template-columns: repeat(2, 1fr); }
 }
+
+
+/* Легенда карты и многострочные сюжетные диалоги (v4.2) */
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  justify-content: center;
+  padding: 10px 14px;
+  margin-top: 10px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.dialogue-turn {
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.34);
+  border-left: 3px solid var(--accent);
+  text-align: left;
+  line-height: 1.5;
+}
+.dialogue-turn.hero-line {
+  border-left-color: #3ba3f8;
+  background: rgba(25, 45, 70, 0.28);
+}
+.dialogue-turn.boss-line {
+  border-left-color: #e04848;
+  background: rgba(70, 20, 24, 0.32);
+}
+.dialogue-turn strong {
+  display: block;
+  font-family: var(--font-accent);
+  color: var(--accent);
+  margin-bottom: 3px;
+  font-size: 0.9rem;
+}
+.dialogue-turn.hero-line strong { color: #7ac5ff; }
+.dialogue-turn.boss-line strong { color: #ff7a7a; }

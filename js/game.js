@@ -2,7 +2,7 @@ import { CHAPTERS, GameState, createRunState, saveToSlot } from './state.js';
 import { Audio } from './audio.js';
 import { VFX } from './vfx.js';
 import { Combat } from './combat.js';
-import { renderMap, openNodeScreen, openChapterScroll, openEpilogueScreen } from './map.js';
+import { renderMap, openNodeScreen, openChapterScroll, openBossConfrontation, openEpilogueScreen } from './map.js';
 import { initBalanceUI } from './balance.js';
 import { initUI, showScreen, renderClassSelector, updateTopHUD, updateCombatUI } from './ui.js';
 import { t, setLanguage, onLanguageChange, getLanguage } from './i18n.js';
@@ -44,10 +44,17 @@ function goToMap(withIntroScroll = false) {
 
   showScreen('screen-map');
   renderMap((node) => {
-    if (node.type === 'combat' || node.type === 'elite' || node.type === 'boss') {
+    if (node.type === 'boss') {
+      showScreen('screen-node');
+      openBossConfrontation((preBuff) => {
+        showScreen('screen-combat');
+        VFX.resize();
+        Combat.startBattle('boss', preBuff);
+      });
+    } else if (node.type === 'combat' || node.type === 'elite') {
       showScreen('screen-combat');
       VFX.resize();
-      Combat.startBattle(node.type === 'combat' ? 'normal' : node.type);
+      Combat.startBattle(node.type === 'combat' ? 'normal' : 'elite');
     } else {
       showScreen('screen-node');
       openNodeScreen(node, () => goToMap(false));

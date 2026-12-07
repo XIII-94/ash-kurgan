@@ -4,7 +4,7 @@
 export const DICT = {
   ru: {
     gameTitle: 'Хроники Пепельного Кургана',
-    gameSub: 'Сага Десяти Глав · Сюжетное издание v4.1',
+    gameSub: 'Сага Десяти Глав · Сюжетное издание v4.2',
     startRun: 'Начать поход',
     saves: 'Сохранения (3 слота)',
     balanceBot: '⚖️ Баланс-бот',
@@ -25,7 +25,7 @@ export const DICT = {
     setSfx: 'Громкость эффектов (SFX)',
     setCb: 'Цветокоррекция (дальтонизм)',
     setFont: 'Размер шрифта UI',
-    balTitle: 'Симулятор баланса (Playtest Bot v4.1 · 10 Глав)',
+    balTitle: 'Симулятор баланса (Playtest Bot v4.2 · 10 Глав)',
     balRunsLabel: 'Забегов на класс',
     balStratLabel: 'Стратегия бота',
     balStartBtn: '▶ Запустить',
@@ -68,11 +68,27 @@ export const DICT = {
     unlockLvl: 'Ур. {n}',
     ultReady: 'ГОТОВО!',
     pointsLabel: 'Очков',
-    defeatMsg: 'Герой пал в Пепельном Кургане. Новые тропы ждут следующего смельчака!'
+    defeatMsg: 'Герой пал в Пепельном Кургане. Новые тропы ждут следующего смельчака!',
+    nodeCombat: 'Схватка',
+    nodeElite: 'Элитный враг',
+    nodeStory: 'Диалог',
+    nodeShrine: 'Святилище',
+    nodeTreasure: 'Тайник',
+    nodeEvent: 'Событие',
+    nodeShop: 'Лавка',
+    nodeCamp: 'Привал',
+    nodeBoss: 'Владыка главы',
+    shrineTitle: 'Древнее Святилище',
+    shrineDesc: 'Среди пепла уцелел резной алтарь старых богов. Пламя в чаше откликается на вашу волю.',
+    treasureTitle: 'Забытый Тайник',
+    treasureDesc: 'За обрушенной кладкой скрыт окованный железом ларь. Замок тронут ржавчиной и тёмной печатью.',
+    bossConfrontKicker: 'Перед схваткой',
+    storyEncounterKicker: 'Сюжетная встреча',
+    beginBossFight: 'Вступить в бой ⚔️'
   },
   en: {
     gameTitle: 'Chronicles of the Ash Kurgan',
-    gameSub: 'Ten-Chapter Saga · Story Edition v4.1',
+    gameSub: 'Ten-Chapter Saga · Story Edition v4.2',
     startRun: 'Begin Expedition',
     saves: 'Saves (3 Slots)',
     balanceBot: '⚖️ Balance Bot',
@@ -93,7 +109,7 @@ export const DICT = {
     setSfx: 'Effects Volume (SFX)',
     setCb: 'Colorblind Correction',
     setFont: 'UI Font Size',
-    balTitle: 'Balance Simulator (Playtest Bot v4.1 · 10 Chapters)',
+    balTitle: 'Balance Simulator (Playtest Bot v4.2 · 10 Chapters)',
     balRunsLabel: 'Runs per Class',
     balStratLabel: 'Bot Strategy',
     balStartBtn: '▶ Run Simulation',
@@ -136,7 +152,23 @@ export const DICT = {
     unlockLvl: 'Lv. {n}',
     ultReady: 'READY!',
     pointsLabel: 'Points',
-    defeatMsg: 'The hero fell in the Ash Kurgan. New paths await the next brave soul!'
+    defeatMsg: 'The hero fell in the Ash Kurgan. New paths await the next brave soul!',
+    nodeCombat: 'Skirmish',
+    nodeElite: 'Elite Foe',
+    nodeStory: 'Dialogue',
+    nodeShrine: 'Shrine',
+    nodeTreasure: 'Treasure',
+    nodeEvent: 'Event',
+    nodeShop: 'Merchant',
+    nodeCamp: 'Campfire',
+    nodeBoss: 'Chapter Boss',
+    shrineTitle: 'Ancient Shrine',
+    shrineDesc: 'A carved altar of the old gods stands intact amid the ash. The brazier answers your will.',
+    treasureTitle: 'Forgotten Cache',
+    treasureDesc: 'Behind collapsed masonry lies an iron-bound chest sealed with rust and a faint dark ward.',
+    bossConfrontKicker: 'Before the Battle',
+    storyEncounterKicker: 'Story Encounter',
+    beginBossFight: 'Enter Battle ⚔️'
   }
 };
 
@@ -155,8 +187,8 @@ export function setLanguage(lang) {
   currentLang = DICT[lang] ? lang : 'ru';
   document.documentElement.lang = currentLang;
   document.title = currentLang === 'en'
-    ? 'Chronicles of the Ash Kurgan — v4.1'
-    : 'Хроники Пепельного Кургана — v4.1';
+    ? 'Chronicles of the Ash Kurgan — v4.2'
+    : 'Хроники Пепельного Кургана — v4.2';
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
     if (DICT[currentLang][key]) el.textContent = DICT[currentLang][key];

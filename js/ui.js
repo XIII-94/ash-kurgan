@@ -124,7 +124,7 @@ export function updateCombatUI(combat, onUseSkill) {
   const en = combat.enemy;
   if (en) {
     document.getElementById('enemy-name').textContent = en.name;
-    document.getElementById('enemy-portrait').innerHTML = buildUnitSVG(en.isBoss ? '👑' : '💀', en.phase >= 2 ? '#ff3b3b' : '#b55cff');
+    document.getElementById('enemy-portrait').innerHTML = buildUnitSVG(en.icon || (en.isBoss ? '👑' : '💀'), en.phase >= 2 ? '#ff3b3b' : '#b55cff');
     document.getElementById('boss-aura').hidden = !(en.isBoss && en.phase >= 2);
     const pBadge = document.getElementById('enemy-phase-badge');
     if (pBadge) { pBadge.hidden = !en.isBoss; pBadge.textContent = `${t('phaseLabel')} ${en.phase}/3`; }
