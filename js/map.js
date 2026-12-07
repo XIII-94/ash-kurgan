@@ -114,7 +114,9 @@ export function openBossConfrontation(onStartFight) {
   const bossName = loc(ch.boss, 'name');
   const bossLine = isEn ? ch.boss.linesEn[0] : ch.boss.lines[0];
 
-  document.getElementById('node-icon').textContent = '👑';
+  const bossPortMap = { 1:'boss_warrior',2:'boss_2',3:'enemy_elite',4:'boss_4',5:'boss_caster',6:'boss_6',7:'boss_7',8:'boss_8',9:'boss_9',10:'boss_10' };
+  const bPort = bossPortMap[run.chapter] || 'boss_warrior';
+  document.getElementById('node-icon').innerHTML = `<div class="dialogue-header-portrait"><img src="./assets/portraits/${bPort}.webp" alt="" onerror="this.parentElement.textContent='👑'" /></div>`;
   document.getElementById('node-kicker').textContent = t('bossConfrontKicker');
   document.getElementById('node-title').textContent = bossName;
   const dlgEl = document.getElementById('node-dialogue-box');
@@ -270,21 +272,73 @@ export function openNodeScreen(node, onDone) {
   const descEl = document.getElementById('node-desc'), extraEl = document.getElementById('node-extra'), choicesEl = document.getElementById('node-choices');
   kickerEl.textContent = ''; dlgEl.hidden = true; extraEl.innerHTML = ''; choicesEl.innerHTML = '';
 
-  // Сюжетная диалоговая встреча главы
+  // Глубокая многоступенчатая сюжетная встреча главы (v4.4)
   if (node.type === 'story') {
     const dlg = STORY_DIALOGUES[Math.min(STORY_DIALOGUES.length - 1, run.chapter - 1)];
     const cls = CLASSES[run.classId];
-    iconEl.textContent = dlg.icon;
+    iconEl.innerHTML = dlg.portrait
+      ? `<div class="dialogue-header-portrait"><img src="./assets/portraits/${dlg.portrait}.webp" alt="" onerror="this.parentElement.textContent='${dlg.icon}'" /></div>`
+      : dlg.icon;
     kickerEl.textContent = t('storyEncounterKicker');
     titleEl.textContent = loc(dlg, 'title');
     dlgEl.hidden = false;
-    dlgEl.innerHTML = dlg.turns.map((turn) => {
-      const isHero = turn.who === 'hero';
-      const speaker = isHero ? loc(cls, 'name') : loc(turn, 'who');
-      return `<div class="dialogue-turn ${isHero ? 'hero-line' : ''}"><strong>${speaker}</strong>${loc(turn, 'text')}</div>`;
-    }).join('');
+    dlgEl.innerHTML = '<div class="dialogue-history" id="dlg-history"></div>';
     descEl.textContent = '';
-    dlg.choices.forEach((ch) => applyChoiceButton(choicesEl, ch, loc(dlg, 'title'), null, onDone));
+
+    const historyEl = document.getElementById('dlg-history');
+    const renderStep = (nodeKey) => {
+      const step = dlg.nodes[nodeKey];
+      if (!step) { onDone(); return; }
+      step.turns.forEach((turn) => {
+        const isHero = turn.who === 'hero';
+        const speaker = isHero ? loc(cls, 'name') : loc(turn, 'who');
+        const div = document.createElement('div');
+        div.className = `dialogue-turn ${isHero ? 'hero-line' : ''}`;
+        div.innerHTML = `<strong>${speaker}</strong>${loc(turn, 'text')}`;
+        historyEl.appendChild(div);
+      });
+      historyEl.scrollTop = historyEl.scrollHeight;
+
+      choicesEl.innerHTML = '';
+      step.choices.forEach((ch) => {
+        if (ch.reqClass && ch.reqClass !== run.classId) return;
+        if (ch.reqFlag && !run.flags[ch.reqFlag]) return;
+        if (ch.reqAlignMin !== undefined && run.align < ch.reqAlignMin) return;
+        if (ch.reqAlignMax !== undefined && run.align > ch.reqAlignMax) return;
+
+        const btn = document.createElement('button');
+        btn.className = 'btn-secondary tilt-btn';
+        const tagTxt = ch.tag ? (isEn && ch.tagEn ? ch.tagEn : ch.tag) : '';
+        const tagCls = ch.reqClass ? 'class-tag' : ch.reqAlignMin !== undefined ? 'light-tag' : ch.reqAlignMax !== undefined ? 'ash-tag' : '';
+        const label = loc(ch, 'text');
+        btn.innerHTML = `${tagTxt ? `<span class="choice-tag ${tagCls}">${tagTxt}</span>` : ''}${label}`;
+
+        btn.onclick = () => {
+          Audio.playTick();
+          if (ch.next) {
+            const heroEcho = document.createElement('div');
+            heroEcho.className = 'dialogue-turn hero-line';
+            heroEcho.innerHTML = `<strong>${loc(cls, 'name')}</strong>${label}`;
+            historyEl.appendChild(heroEcho);
+            renderStep(ch.next);
+          } else {
+            if (ch.align) run.align += ch.align;
+            if (ch.gold) run.gold += ch.gold;
+            if (ch.atk) run.atk += ch.atk;
+            if (ch.maxHp) run.maxHp += ch.maxHp;
+            if (ch.heal) run.hp = Math.max(1, Math.min(getDerivedStats(run).maxHp, run.hp + ch.heal));
+            if (ch.talentPt) run.talentPoints += ch.talentPt;
+            if (ch.relic) { const pool = RELICS.filter((r) => !run.relics.includes(r.id)); if (pool.length) run.relics.push(pool[Math.floor(Math.random() * pool.length)].id); }
+            if (ch.gear) run.bag.push({ ...EQUIPMENT_POOL[Math.floor(Math.random() * EQUIPMENT_POOL.length)] });
+            run.chronicle.push(`«${loc(dlg, 'title')}»: ${label}`);
+            saveToSlot('auto');
+            onDone();
+          }
+        };
+        choicesEl.appendChild(btn);
+      });
+    };
+    renderStep(dlg.startNode || 'root');
     return;
   }
 

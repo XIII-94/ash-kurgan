@@ -64,6 +64,7 @@ class CombatEngine {
       kind, isBoss,
       name: isBoss ? loc(ch.boss, 'name') : loc(picked, 'name'),
       icon: isBoss ? '👑' : (picked?.icon || '💀'),
+      portrait: isBoss ? null : (picked?.portrait || (isElite ? 'enemy_elite' : 'enemy_normal')),
       bossLines: isBoss ? (isEn ? ch.boss.linesEn : ch.boss.lines) : null,
       battleCry: picked ? loc(picked, 'line') : null,
       hp: maxHp, maxHp, atk, shield: isBoss ? 15 : 0, phase: 1, cd: 2, intent: 'attack',

@@ -457,7 +457,7 @@ const LEGACY_KEYS = ['ash_kurgan_v4_slot_auto', 'ash_kurgan_v31_save'];
 export function createRunState(classId = 'vityaz') {
   const cls = CLASSES[classId] || CLASSES.vityaz;
   return {
-    version: 4.3, classId: cls.id, chapter: 1, level: 1, xp: 0,
+    version: 4.4, classId: cls.id, chapter: 1, level: 1, xp: 0,
     talentPoints: 1, talents: [], gold: 40, align: 0,
     hp: cls.hp, maxHp: cls.hp, atk: cls.atk, crit: cls.crit, maxMana: cls.maxMana,
     relics: [], equipment: { weapon: null, armor: null, amulet: null },
@@ -589,238 +589,382 @@ export function getDerivedStats(run) {
 export const CHAPTER_ENEMIES = {
   1: {
     normal: [
-      { name: 'Пепельный Упырь', nameEn: 'Ashen Ghoul', icon: '🧟', line: '«Тёплая кровь... давно не чуял живых!»', lineEn: '“Warm blood... it has been ages!”' },
-      { name: 'Обугленный Леший', nameEn: 'Charred Leshy', icon: '🌲', line: '«Ты топчешь корни сгоревшего бора!»', lineEn: '“You trample the roots of the burned wood!”' },
-      { name: 'Костяной Лучник', nameEn: 'Bone Archer', icon: '🏹', line: '«Стрела найдёт щель в твоей броне.»', lineEn: '“My arrow will find the seam in your mail.”' }
+      { name: 'Пепельный Упырь', portrait: 'enemy_normal', nameEn: 'Ashen Ghoul', icon: '🧟', line: '«Тёплая кровь... давно не чуял живых!»', lineEn: '“Warm blood... it has been ages!”' },
+      { name: 'Обугленный Леший', portrait: 'enemy_leshy', nameEn: 'Charred Leshy', icon: '🌲', line: '«Ты топчешь корни сгоревшего бора!»', lineEn: '“You trample the roots of the burned wood!”' },
+      { name: 'Костяной Лучник', portrait: 'boss_warrior', nameEn: 'Bone Archer', icon: '🏹', line: '«Стрела найдёт щель в твоей броне.»', lineEn: '“My arrow will find the seam in your mail.”' }
     ],
     elite: [
-      { name: 'Гарь-Волколак', nameEn: 'Cinder Volkolak', icon: '🐺', line: '«Тлеющая шкура не боится стали!»', lineEn: '“Smoldering hide fears no steel!”' },
-      { name: 'Смоляной Страж Бора', nameEn: 'Pitch Warden of the Wood', icon: '🔥', line: '«Этот лес принадлежит Кургану!»', lineEn: '“This forest belongs to the Kurgan!”' }
+      { name: 'Гарь-Волколак', portrait: 'enemy_elite', nameEn: 'Cinder Volkolak', icon: '🐺', line: '«Тлеющая шкура не боится стали!»', lineEn: '“Smoldering hide fears no steel!”' },
+      { name: 'Смоляной Страж Бора', portrait: 'enemy_leshy', nameEn: 'Pitch Warden of the Wood', icon: '🔥', line: '«Этот лес принадлежит Кургану!»', lineEn: '“This forest belongs to the Kurgan!”' }
     ]
   },
   2: {
     normal: [
-      { name: 'Болотная Кикимора', nameEn: 'Bog Kikimora', icon: '🌿', line: '«Хи-хи... шаг в сторону — и трясина твоя!»', lineEn: '“Hee-hee... one slip and the mire takes you!”' },
-      { name: 'Гнилостный Водяной', nameEn: 'Rotting Vodyanoy', icon: '🫧', line: '«На дне тихо и прохладно... пойдём со мной.»', lineEn: '“It is quiet and cool below... come with me.”' },
-      { name: 'Топкий Утопленник', nameEn: 'Mire Drowned', icon: '💀', line: '«Вода помнит всех, кто ушёл под ил.»', lineEn: '“The water remembers all who sank beneath.”' }
+      { name: 'Болотная Кикимора', portrait: 'enemy_kikimora', nameEn: 'Bog Kikimora', icon: '🌿', line: '«Хи-хи... шаг в сторону — и трясина твоя!»', lineEn: '“Hee-hee... one slip and the mire takes you!”' },
+      { name: 'Гнилостный Водяной', portrait: 'enemy_normal', nameEn: 'Rotting Vodyanoy', icon: '🫧', line: '«На дне тихо и прохладно... пойдём со мной.»', lineEn: '“It is quiet and cool below... come with me.”' },
+      { name: 'Топкий Утопленник', portrait: 'enemy_ghost', nameEn: 'Mire Drowned', icon: '💀', line: '«Вода помнит всех, кто ушёл под ил.»', lineEn: '“The water remembers all who sank beneath.”' }
     ],
     elite: [
-      { name: 'Трясинный Лиходей', nameEn: 'Quagmire Fiend', icon: '☠️', line: '«Твоё дыхание скоро станет зелёным дымом!»', lineEn: '“Your breath will soon turn to green fumes!”' },
-      { name: 'Чумной Болотник', nameEn: 'Plague Bolotnik', icon: '🐸', line: '«Яд топей сильнее любого железа!»', lineEn: '“Bog venom is stronger than any iron!”' }
+      { name: 'Трясинный Лиходей', portrait: 'boss_2', nameEn: 'Quagmire Fiend', icon: '☠️', line: '«Твоё дыхание скоро станет зелёным дымом!»', lineEn: '“Your breath will soon turn to green fumes!”' },
+      { name: 'Чумной Болотник', portrait: 'enemy_kikimora', nameEn: 'Plague Bolotnik', icon: '🐸', line: '«Яд топей сильнее любого железа!»', lineEn: '“Bog venom is stronger than any iron!”' }
     ]
   },
   3: {
     normal: [
-      { name: 'Кровавый Лютоволк', nameEn: 'Blood Direwolf', icon: '🐺', line: '«Р-р-р! Стая чует добычу!»', lineEn: '“Grrr! The pack scents its prey!”' },
-      { name: 'Скальный Оборотень', nameEn: 'Crag Skinchanger', icon: '🦇', line: '«Под красной луной зверь всегда побеждает.»', lineEn: '“Under the red moon, the beast always wins.”' },
-      { name: 'Костяной Загонщик', nameEn: 'Bone Houndsman', icon: '🦴', line: '«Беги, путник — охота только началась!»', lineEn: '“Run, traveler—the hunt has just begun!”' }
+      { name: 'Кровавый Лютоволк', portrait: 'enemy_elite', nameEn: 'Blood Direwolf', icon: '🐺', line: '«Р-р-р! Стая чует добычу!»', lineEn: '“Grrr! The pack scents its prey!”' },
+      { name: 'Скальный Оборотень', portrait: 'enemy_elite', nameEn: 'Crag Skinchanger', icon: '🦇', line: '«Под красной луной зверь всегда побеждает.»', lineEn: '“Under the red moon, the beast always wins.”' },
+      { name: 'Костяной Загонщик', portrait: 'enemy_normal', nameEn: 'Bone Houndsman', icon: '🦴', line: '«Беги, путник — охота только началась!»', lineEn: '“Run, traveler—the hunt has just begun!”' }
     ],
     elite: [
-      { name: 'Багровый Вожак-Секач', nameEn: 'Crimson Pack-Ripper', icon: '🩸', line: '«Я перегрызал щиты покрепче твоего!»', lineEn: '“I have bitten through shields sturdier than yours!”' },
-      { name: 'Жрец Волчьей Луны', nameEn: 'Wolf-Moon Priest', icon: '🌕', line: '«Кровь оврага питает наш вой!»', lineEn: '“The ravine’s blood feeds our howl!”' }
+      { name: 'Багровый Вожак-Секач', portrait: 'enemy_elite', nameEn: 'Crimson Pack-Ripper', icon: '🩸', line: '«Я перегрызал щиты покрепче твоего!»', lineEn: '“I have bitten through shields sturdier than yours!”' },
+      { name: 'Жрец Волчьей Луны', portrait: 'boss_caster', nameEn: 'Wolf-Moon Priest', icon: '🌕', line: '«Кровь оврага питает наш вой!»', lineEn: '“The ravine’s blood feeds our howl!”' }
     ]
   },
   4: {
     normal: [
-      { name: 'Морозный Навник', nameEn: 'Frost Navnik', icon: '❄️', line: '«Снег заметает следы живых.»', lineEn: '“Snow buries the tracks of the living.”' },
-      { name: 'Инеевый Дружинник', nameEn: 'Rime Druzhinnik', icon: '🛡️', line: '«Мы стережём перевал триста зим.»', lineEn: '“We have guarded this pass for three hundred winters.”' },
-      { name: 'Вьюжный Призрак', nameEn: 'Blizzard Wraith', icon: '🌬️', line: '«Холод проберётся до самого сердца!»', lineEn: '“The chill will reach your very heart!”' }
+      { name: 'Морозный Навник', portrait: 'enemy_ghost', nameEn: 'Frost Navnik', icon: '❄️', line: '«Снег заметает следы живых.»', lineEn: '“Snow buries the tracks of the living.”' },
+      { name: 'Инеевый Дружинник', portrait: 'boss_4', nameEn: 'Rime Druzhinnik', icon: '🛡️', line: '«Мы стережём перевал триста зим.»', lineEn: '“We have guarded this pass for three hundred winters.”' },
+      { name: 'Вьюжный Призрак', portrait: 'enemy_ghost', nameEn: 'Blizzard Wraith', icon: '🌬️', line: '«Холод проберётся до самого сердца!»', lineEn: '“The chill will reach your very heart!”' }
     ],
     elite: [
-      { name: 'Студёный Витязь', nameEn: 'Glacial Vityaz', icon: '⚔️', line: '«Мой клинок выкован из вечного льда!»', lineEn: '“My blade was forged from eternal ice!”' },
-      { name: 'Метельный Карачун', nameEn: 'Blizzard Karachun', icon: '🥶', line: '«В этой буре не выживет ни одна искра!»', lineEn: '“No spark survives this gale!”' }
+      { name: 'Студёный Витязь', portrait: 'boss_4', nameEn: 'Glacial Vityaz', icon: '⚔️', line: '«Мой клинок выкован из вечного льда!»', lineEn: '“My blade was forged from eternal ice!”' },
+      { name: 'Метельный Карачун', portrait: 'enemy_ghost', nameEn: 'Blizzard Karachun', icon: '🥶', line: '«В этой буре не выживет ни одна искра!»', lineEn: '“No spark survives this gale!”' }
     ]
   },
   5: {
     normal: [
-      { name: 'Теневой Послушник', nameEn: 'Shadow Acolyte', icon: '🌑', line: '«Солнце мертво. Да здравствует Затмение!»', lineEn: '“The sun is dead. Hail the Eclipse!”' },
-      { name: 'Жрец Чёрного Солнца', nameEn: 'Black Sun Priest', icon: '🔮', line: '«Твои руны исказятся в нашей тьме!»', lineEn: '“Your runes will warp within our dark!”' },
-      { name: 'Осколок Затмения', nameEn: 'Eclipse Shard', icon: '✨', line: '«Гул древних проклятий оглушит тебя.»', lineEn: '“The hum of ancient curses shall deafen you.”' }
+      { name: 'Теневой Послушник', portrait: 'boss_caster', nameEn: 'Shadow Acolyte', icon: '🌑', line: '«Солнце мертво. Да здравствует Затмение!»', lineEn: '“The sun is dead. Hail the Eclipse!”' },
+      { name: 'Жрец Чёрного Солнца', portrait: 'boss_6', nameEn: 'Black Sun Priest', icon: '🔮', line: '«Твои руны исказятся в нашей тьме!»', lineEn: '“Your runes will warp within our dark!”' },
+      { name: 'Осколок Затмения', portrait: 'boss_9', nameEn: 'Eclipse Shard', icon: '✨', line: '«Гул древних проклятий оглушит тебя.»', lineEn: '“The hum of ancient curses shall deafen you.”' }
     ],
     elite: [
-      { name: 'Архиволхв Теней', nameEn: 'Arch-Volkhv of Shadows', icon: '🧙', line: '«Мы вскрыли печать — и не позволим её закрыть!»', lineEn: '“We broke the seal—none shall close it!”' },
-      { name: 'Незрячий Пророк Нави', nameEn: 'Blind Prophet of Nav', icon: '👁️', line: '«Я вижу твой конец за три хода вперёд.»', lineEn: '“I foresee your end three turns ahead.”' }
+      { name: 'Архиволхв Теней', portrait: 'boss_caster', nameEn: 'Arch-Volkhv of Shadows', icon: '🧙', line: '«Мы вскрыли печать — и не позволим её закрыть!»', lineEn: '“We broke the seal—none shall close it!”' },
+      { name: 'Незрячий Пророк Нави', portrait: 'boss_6', nameEn: 'Blind Prophet of Nav', icon: '👁️', line: '«Я вижу твой конец за три хода вперёд.»', lineEn: '“I foresee your end three turns ahead.”' }
     ]
   },
   6: {
     normal: [
-      { name: 'Шлаковый Бес', nameEn: 'Slag Imp', icon: '👹', line: '«Жарко? Сейчас станет ещё жарче!»', lineEn: '“Hot? It is about to get much hotter!”' },
-      { name: 'Кузнец Подземной Нави', nameEn: 'Underworld Smith', icon: '⚒️', line: '«Твои кости пойдут на новый молот!»', lineEn: '“Your bones will make a fine hammer!”' },
-      { name: 'Лавовый Истукан', nameEn: 'Magma Idol', icon: '🌋', line: '«Камень и пламя не ведают усталости.»', lineEn: '“Stone and flame know no fatigue.”' }
+      { name: 'Шлаковый Бес', portrait: 'enemy_normal', nameEn: 'Slag Imp', icon: '👹', line: '«Жарко? Сейчас станет ещё жарче!»', lineEn: '“Hot? It is about to get much hotter!”' },
+      { name: 'Кузнец Подземной Нави', portrait: 'boss_8', nameEn: 'Underworld Smith', icon: '⚒️', line: '«Твои кости пойдут на новый молот!»', lineEn: '“Your bones will make a fine hammer!”' },
+      { name: 'Лавовый Истукан', portrait: 'enemy_golem', nameEn: 'Magma Idol', icon: '🌋', line: '«Камень и пламя не ведают усталости.»', lineEn: '“Stone and flame know no fatigue.”' }
     ],
     elite: [
-      { name: 'Владыка Горнила', nameEn: 'Furnace Overlord', icon: '🔥', line: '«В моём огне плавится даже булат!»', lineEn: '“Even Damascus steel melts in my forge!”' },
-      { name: 'Пепельный Исполин', nameEn: 'Ashen Colossus', icon: '🗿', line: '«Земля трещит под моей поступью!»', lineEn: '“The earth cracks beneath my stride!”' }
+      { name: 'Владыка Горнила', portrait: 'boss_6', nameEn: 'Furnace Overlord', icon: '🔥', line: '«В моём огне плавится даже булат!»', lineEn: '“Even Damascus steel melts in my forge!”' },
+      { name: 'Пепельный Исполин', portrait: 'enemy_golem', nameEn: 'Ashen Colossus', icon: '🗿', line: '«Земля трещит под моей поступью!»', lineEn: '“The earth cracks beneath my stride!”' }
     ]
   },
   7: {
     normal: [
-      { name: 'Призрак Гридня', nameEn: 'Spectral Guardsman', icon: '👻', line: '«Стой! Кто идёт к воротам павшего града?»', lineEn: '“Halt! Who approaches the fallen gates?”' },
-      { name: 'Костяной Копейщик', nameEn: 'Bone Spearman', icon: '🔱', line: '«Строй не дрогнул даже после смерти.»', lineEn: '“Our rank did not break even in death.”' },
-      { name: 'Плакальщица Стен', nameEn: 'Wall Wailer', icon: '🕯️', line: '«Услышь плач сожжённой столицы...»', lineEn: '“Hear the lament of the burned capital...”' }
+      { name: 'Призрак Гридня', portrait: 'enemy_ghost', nameEn: 'Spectral Guardsman', icon: '👻', line: '«Стой! Кто идёт к воротам павшего града?»', lineEn: '“Halt! Who approaches the fallen gates?”' },
+      { name: 'Костяной Копейщик', portrait: 'boss_warrior', nameEn: 'Bone Spearman', icon: '🔱', line: '«Строй не дрогнул даже после смерти.»', lineEn: '“Our rank did not break even in death.”' },
+      { name: 'Плакальщица Стен', portrait: 'enemy_kikimora', nameEn: 'Wall Wailer', icon: '🕯️', line: '«Услышь плач сожжённой столицы...»', lineEn: '“Hear the lament of the burned capital...”' }
     ],
     elite: [
-      { name: 'Призрачный Тысяцкий', nameEn: 'Spectral Chiliarch', icon: '👑', line: '«За мной стоит мёртвая дружина!»', lineEn: '“A dead host stands behind my banner!”' },
-      { name: 'Башенный Лич', nameEn: 'Tower Lich', icon: '💀', line: '«Время превращает всё в прах. И тебя тоже.»', lineEn: '“Time turns all to dust. You as well.”' }
+      { name: 'Призрачный Тысяцкий', portrait: 'boss_7', nameEn: 'Spectral Chiliarch', icon: '👑', line: '«За мной стоит мёртвая дружина!»', lineEn: '“A dead host stands behind my banner!”' },
+      { name: 'Башенный Лич', portrait: 'boss_warrior', nameEn: 'Tower Lich', icon: '💀', line: '«Время превращает всё в прах. И тебя тоже.»', lineEn: '“Time turns all to dust. You as well.”' }
     ]
   },
   8: {
     normal: [
-      { name: 'Озёрная Мавка', nameEn: 'Lake Mavka', icon: '🌊', line: '«Загляни в зеркало воды — там нет боли.»', lineEn: '“Gaze into the mirror water—there is no pain.”' },
-      { name: 'Синий Утопленник', nameEn: 'Pale Drowned', icon: '💧', line: '«Мы тянем вниз всех, кто носит железо.»', lineEn: '“We drag down all who wear iron.”' },
-      { name: 'Зеркальный Морок', nameEn: 'Mirror Phantom', icon: '🪞', line: '«Ты бьёшься с собственным отражением!»', lineEn: '“You strike at your own reflection!”' }
+      { name: 'Озёрная Мавка', portrait: 'enemy_kikimora', nameEn: 'Lake Mavka', icon: '🌊', line: '«Загляни в зеркало воды — там нет боли.»', lineEn: '“Gaze into the mirror water—there is no pain.”' },
+      { name: 'Синий Утопленник', portrait: 'enemy_ghost', nameEn: 'Pale Drowned', icon: '💧', line: '«Мы тянем вниз всех, кто носит железо.»', lineEn: '“We drag down all who wear iron.”' },
+      { name: 'Зеркальный Морок', portrait: 'enemy_ghost', nameEn: 'Mirror Phantom', icon: '🪞', line: '«Ты бьёшься с собственным отражением!»', lineEn: '“You strike at your own reflection!”' }
     ],
     elite: [
-      { name: 'Хозяин Омута', nameEn: 'Master of the Abyss', icon: '🔱', line: '«Озеро не отпускает своих гостей!»', lineEn: '“The lake never releases its guests!”' },
-      { name: 'Белый Паромщик', nameEn: 'Pale Ferryman', icon: '⛵', line: '«Плата за переправу — твоя душа.»', lineEn: '“The toll for crossing is your soul.”' }
+      { name: 'Хозяин Омута', portrait: 'boss_2', nameEn: 'Master of the Abyss', icon: '🔱', line: '«Озеро не отпускает своих гостей!»', lineEn: '“The lake never releases its guests!”' },
+      { name: 'Белый Паромщик', portrait: 'boss_7', nameEn: 'Pale Ferryman', icon: '⛵', line: '«Плата за переправу — твоя душа.»', lineEn: '“The toll for crossing is your soul.”' }
     ]
   },
   9: {
     normal: [
-      { name: 'Обсидиановый Страж', nameEn: 'Obsidian Sentinel', icon: '⬛', line: '«Граница Печати неприкосновенна.»', lineEn: '“The boundary of the Seal is inviolable.”' },
-      { name: 'Печателом', nameEn: 'Sealbreaker', icon: '⛓️', line: '«Цепи пали! Бездну не удержать!»', lineEn: '“The chains fell! The void cannot be held!”' },
-      { name: 'Гонец Бездны', nameEn: 'Void Herald', icon: '🌌', line: '«Владыка уже слышит твои шаги.»', lineEn: '“The Lord already hears your footsteps.”' }
+      { name: 'Обсидиановый Страж', portrait: 'boss_9', nameEn: 'Obsidian Sentinel', icon: '⬛', line: '«Граница Печати неприкосновенна.»', lineEn: '“The boundary of the Seal is inviolable.”' },
+      { name: 'Печателом', portrait: 'boss_8', nameEn: 'Sealbreaker', icon: '⛓️', line: '«Цепи пали! Бездну не удержать!»', lineEn: '“The chains fell! The void cannot be held!”' },
+      { name: 'Гонец Бездны', portrait: 'boss_7', nameEn: 'Void Herald', icon: '🌌', line: '«Владыка уже слышит твои шаги.»', lineEn: '“The Lord already hears your footsteps.”' }
     ],
     elite: [
-      { name: 'Судья Врат', nameEn: 'Gate Arbiter', icon: '⚖️', line: '«Взвесим твою доблесть на весах пепла!»', lineEn: '“Let us weigh your valor on scales of ash!”' },
-      { name: 'Первородный Голем', nameEn: 'Primordial Golem', icon: '🪨', line: '«Я стоял здесь до рождения первых князей.»', lineEn: '“I stood here before the first princes were born.”' }
+      { name: 'Судья Врат', portrait: 'boss_9', nameEn: 'Gate Arbiter', icon: '⚖️', line: '«Взвесим твою доблесть на весах пепла!»', lineEn: '“Let us weigh your valor on scales of ash!”' },
+      { name: 'Первородный Голем', portrait: 'enemy_golem', nameEn: 'Primordial Golem', icon: '🪨', line: '«Я стоял здесь до рождения первых князей.»', lineEn: '“I stood here before the first princes were born.”' }
     ]
   },
   10: {
     normal: [
-      { name: 'Гвардеец Пепла', nameEn: 'Ashen Royal Guard', icon: '🛡️', line: '«Ни шагу к обсидиановому трону!»', lineEn: '“Not one step closer to the obsidian throne!”' },
-      { name: 'Осколок Трона', nameEn: 'Throne Shard', icon: '💎', line: '«Чёрное солнце питает каждую мою грань!»', lineEn: '“The black sun feeds my every facet!”' },
-      { name: 'Вестник Конца', nameEn: 'Herald of the End', icon: '☄️', line: '«Твой поход оборвётся у самой вершины.»', lineEn: '“Your journey ends at the very summit.”' }
+      { name: 'Гвардеец Пепла', portrait: 'boss_8', nameEn: 'Ashen Royal Guard', icon: '🛡️', line: '«Ни шагу к обсидиановому трону!»', lineEn: '“Not one step closer to the obsidian throne!”' },
+      { name: 'Осколок Трона', portrait: 'enemy_golem', nameEn: 'Throne Shard', icon: '💎', line: '«Чёрное солнце питает каждую мою грань!»', lineEn: '“The black sun feeds my every facet!”' },
+      { name: 'Вестник Конца', portrait: 'boss_7', nameEn: 'Herald of the End', icon: '☄️', line: '«Твой поход оборвётся у самой вершины.»', lineEn: '“Your journey ends at the very summit.”' }
     ],
     elite: [
-      { name: 'Десница Владыки', nameEn: 'Right Hand of the Lord', icon: '⚔️', line: '«Я — последний меч перед Троном Пепла!»', lineEn: '“I am the final blade before the Throne of Cinders!”' },
-      { name: 'Архистратиг Нави', nameEn: 'Arch-Strategos of Nav', icon: '🔥', line: '«Десять глав вели тебя к гибели!»', lineEn: '“Ten chapters have led you to ruin!”' }
+      { name: 'Десница Владыки', portrait: 'boss_8', nameEn: 'Right Hand of the Lord', icon: '⚔️', line: '«Я — последний меч перед Троном Пепла!»', lineEn: '“I am the final blade before the Throne of Cinders!”' },
+      { name: 'Архистратиг Нави', portrait: 'boss_9', nameEn: 'Arch-Strategos of Nav', icon: '🔥', line: '«Десять глав вели тебя к гибели!»', lineEn: '“Ten chapters have led you to ruin!”' }
     ]
   }
 };
 
-/** 10 сюжетных диалоговых встреч с персонажами саги (по одной на главу) */
+/** 10 глубоких многоступенчатых ветвящихся диалогов (RU / EN, классовые реплики и память решений) */
 export const STORY_DIALOGUES = [
   {
-    chapter: 1, icon: '🐦‍⬛',
+    chapter: 1, icon: '🐦‍⬛', portrait: 'boss_7',
     title: 'Разговор с Вещим Вороном', titleEn: 'Parley with the Prophetic Raven',
-    turns: [
-      { who: 'Вещий Ворон', whoEn: 'Prophetic Raven', text: '«Кар-р! Ещё один смельчак идёт в Пепельный Бор. Знаешь ли ты, почему деревья здесь тлеют, но не сгорают дотла?»', textEn: '“Caw! Another brave fool enters the Ashen Wood. Do you know why the pines smolder yet never turn to dust?”' },
-      { who: 'hero', text: '«Говорят, под Курганом проснулось древнее сердце Нави.»', textEn: '“They say an ancient heart of Nav awoke beneath the Kurgan.”' },
-      { who: 'Вещий Ворон', whoEn: 'Prophetic Raven', text: '«Близко... Печать треснула не сама — её вскрыли отступники-волхвы. Выбери, что возьмёшь у меня в дорогу.»', textEn: '“Close... The seal did not crack alone—apostate volkhvs broke it. Choose what you take from me for the road.”' }
-    ],
-    choices: [
-      { text: '«Мне нужна правда и сила духа.» (+10 Свет, +1 очко таланта)', textEn: '“I seek truth and resolve.” (+10 Light, +1 Talent Point)', align: 10, talentPt: 1 },
-      { text: '«Отдай всё блестящее, что прячешь в гнезде.» (-10 Пепел, +60 золота)', textEn: '“Give me whatever gold you hoard.” (-10 Ash, +60 Gold)', align: -10, gold: 60 }
-    ]
+    startNode: 'root',
+    nodes: {
+      root: {
+        turns: [
+          { who: 'Вещий Ворон', whoEn: 'Prophetic Raven', text: '«Кар-р! Ещё один смельчак ступил в Пепельный Бор. Смотри на сосны: кора обуглена, а смола течёт алой кровью. Знаешь ли ты, почему лес не сгорает дотла?»', textEn: '“Caw! Another brave soul enters the Ashen Wood. Look at the pines: charred bark weeping crimson resin. Do you know why this forest never burns to dust?”' },
+          { who: 'hero', text: '«Говорят, под Курганом проснулось древнее сердце Нави, и его жар держит мёртвых на ногах.»', textEn: '“They say an ancient heart of Nav awoke beneath the Kurgan, and its embers keep the dead standing.”' }
+        ],
+        choices: [
+          { text: 'Расспросить: «Кто вскрыл Печать?»', textEn: 'Ask: “Who broke the Seal?”', next: 'lore_seal' },
+          { text: 'Расспросить: «Как одолеть Костяного Воеводу?»', textEn: 'Ask: “How do I defeat the Bone Voivode?”', next: 'lore_boss' },
+          { reqClass: 'vedunya', tag: 'Ведунья', tagEn: 'Vedunya', text: '«Твои перья пахнут Храмом Затмения, птица. Не ври мне.»', textEn: '“Your feathers reek of the Eclipse Temple, bird. Don’t lie to me.”', next: 'class_vedunya' },
+          { reqClass: 'vityaz', tag: 'Витязь', tagEn: 'Vityaz', text: '«Я видел павших дружинников у опушки. Чью клятву они хранят?»', textEn: '“I saw fallen guardsmen at the edge. Whose oath do they keep?”', next: 'class_vityaz' },
+          { reqClass: 'sledopyt', tag: 'Следопыт', tagEn: 'Pathfinder', text: '«Следы ведут к старой кузнице. Кто там ещё жив?»', textEn: '“Tracks lead toward the old smithy. Who still lives there?”', next: 'class_sledopyt' }
+        ]
+      },
+      lore_seal: {
+        turns: [
+          { who: 'Вещий Ворон', whoEn: 'Prophetic Raven', text: '«Печать не треснула сама. Три зимы назад отступники-волхвы спустились к Вратам в надежде обменять старость на вечный пепел. Владыка принял их дар — и выпил их души.»', textEn: '“The Seal did not crack on its own. Three winters ago, apostate volkhvs descended to the Gates to trade age for eternal ash. The Lord accepted their gift—and drank their souls.”' }
+        ],
+        choices: [
+          { text: '«Я закрою то, что они открыли.» (+10 Свет, +1 очко таланта)', textEn: '“I will seal what they opened.” (+10 Light, +1 Talent Point)', align: 10, talentPt: 1 },
+          { text: '«Сила пепла пригодится и мне. Отдай, что прячешь в гнезде.» (-10 Пепел, +65 золота)', textEn: '“Ashen power serves me too. Hand over your hoard.” (-10 Ash, +65 Gold)', align: -10, gold: 65 }
+        ]
+      },
+      lore_boss: {
+        turns: [
+          { who: 'Вещий Ворон', whoEn: 'Prophetic Raven', text: '«Костяной Воевода впадает в ярость, когда его броня трещит. Береги щит к концу схватки и бей спецрунами — иначе его призыв сомнёт тебя.»', textEn: '“The Bone Voivode flies into a frenzy when his mail cracks. Save your shield for the late fight and strike with special runes.”' }
+        ],
+        choices: [
+          { text: 'Поблагодарить за совет (+10 Свет, +25 HP)', textEn: 'Thank him for the counsel (+10 Light, +25 HP)', align: 10, heal: 25 },
+          { text: 'Потребовать плату за правду (-5 Пепел, +3 Атаки)', textEn: 'Demand a sharper gift (-5 Ash, +3 Attack)', align: -5, atk: 3 }
+        ]
+      },
+      class_vedunya: {
+        turns: [
+          { who: 'Вещий Ворон', whoEn: 'Prophetic Raven', text: '«Острый глаз, сестра тумана! Да, я служил волхвам, пока они не предали Свет. Возьми мой тайный оберег — он усилит твои чары.»', textEn: '“Sharp eyes, sister of mist! Yes, I served the volkhvs until they betrayed the Light. Take my secret charm.”' }
+        ],
+        choices: [
+          { text: 'Принять оберег волхвов (+1 реликвия, +10 Свет)', textEn: 'Accept the volkhv charm (+1 Relic, +10 Light)', align: 10, relic: true }
+        ]
+      },
+      class_vityaz: {
+        turns: [
+          { who: 'Вещий Ворон', whoEn: 'Prophetic Raven', text: '«Они клялись князю, который и стал Владыкой Кургана. Их верность пережила смерть — уважь их в бою.»', textEn: '“They swore to the prince who became the Kurgan Lord. Their loyalty outlived death—honor them in battle.”' }
+        ],
+        choices: [
+          { text: 'Почтить павших (+10 Свет, +20 макс. HP, +20 HP)', textEn: 'Honor the fallen (+10 Light, +20 Max HP, +20 HP)', align: 10, maxHp: 20, heal: 20 }
+        ]
+      },
+      class_sledopyt: {
+        turns: [
+          { who: 'Вещий Ворон', whoEn: 'Prophetic Raven', text: '«Зоркий следопыт! У кузницы бродит дух старого мастера — помоги ему, если встретишь. А пока возьми наконечники из чёрного железа.»', textEn: '“Keen tracker! An old smith’s ghost haunts the forge—aid him if you meet. Take these black-iron arrowheads.”' }
+        ],
+        choices: [
+          { text: 'Забрать наконечники (+3 Атаки, +35 золота)', textEn: 'Take the arrowheads (+3 Attack, +35 Gold)', atk: 3, gold: 35 }
+        ]
+      }
+    }
   },
   {
-    chapter: 2, icon: '🧙‍♀️',
+    chapter: 2, icon: '🧙‍♀️', portrait: 'vedunya',
     title: 'Беглая Волхвица у Топей', titleEn: 'Runaway Volkhva by the Mire',
-    turns: [
-      { who: 'Ярослава, Беглая Волхвица', whoEn: 'Yaroslava, Runaway Volkhva', text: '«Не подходи к зелёным огням! Я бежала из Храма Затмения, когда поняла, кого пробудили мои учителя.»', textEn: '“Stay back from the green lights! I fled the Temple of Eclipse when I saw what my masters awoke.”' },
-      { who: 'hero', text: '«Как остановить Владыку Кургана?»', textEn: '“How do we stop the Lord of the Kurgan?”' },
-      { who: 'Ярослава, Беглая Волхвица', whoEn: 'Yaroslava, Runaway Volkhva', text: '«Собери руны стихий и береги свет в душе — или обрати пепел против него самого. Позволь перевязать твои раны.»', textEn: '“Gather elemental runes and guard your light—or turn ash against him. Let me tend your wounds.”' }
-    ],
-    choices: [
-      { text: 'Принять отвар и благословение (+35 HP, +10 Свет)', textEn: 'Accept her tonic and blessing (+35 HP, +10 Light)', align: 10, heal: 35 },
-      { text: 'Попросить запретную руну яда (+3 Атаки, -10 Пепел)', textEn: 'Ask for a forbidden venom rune (+3 Attack, -10 Ash)', align: -10, atk: 3 }
-    ]
+    startNode: 'root',
+    nodes: {
+      root: {
+        turns: [
+          { who: 'Ярослава, Беглая Волхвица', whoEn: 'Yaroslava, Runaway Volkhva', text: '«Стой! Не ступай на зелёный мох — под ним бездна. Я Ярослава. Я бежала из Храма Затмения, когда поняла, что учителя будят не древнего защитника, а голодную тьму.»', textEn: '“Halt! Step off the green moss—there’s a sinkhole below. I am Yaroslava. I fled the Eclipse Temple when I saw my masters waking a hungry darkness.”' },
+          { who: 'hero', text: '«Если ты знаешь их обряды, скажи — как остановить Матерь Топей и Владыку?»', textEn: '“If you know their rites, tell me—how do we stop the Mother of the Mire and the Lord?”' }
+        ],
+        choices: [
+          { text: '«Расскажи о Матери Топей.»', textEn: '“Tell me about the Mother of the Mire.”', next: 'mire_lore' },
+          { text: '«Почему ты не ушла из этих земель?»', textEn: '“Why didn’t you flee these lands?”', next: 'yaroslava_past' },
+          { reqFlag: 'spared_spirit', tag: 'Память', tagEn: 'Memory', text: '«Я поддержал огонь старого кузнеца. Его дух велел искать тебя.»', textEn: '“I kept the old smith’s forge lit. His spirit told me to seek you.”', next: 'spirit_bond' }
+        ]
+      },
+      mire_lore: {
+        turns: [
+          { who: 'Ярослава, Беглая Волхвица', whoEn: 'Yaroslava, Runaway Volkhva', text: '«Она была знахаркой, пока пепел не отравил её родники. Теперь она травит каждого, кто идёт мимо. Выпей мой отвар — или возьми запретную склянку.»', textEn: '“She was a healer until ash poisoned her springs. Now she venoms all who pass. Drink my tonic—or take this forbidden phial.”' }
+        ],
+        choices: [
+          { text: 'Выпить целебный отвар (+40 HP, +10 Свет)', textEn: 'Drink the healing tonic (+40 HP, +10 Light)', align: 10, heal: 40 },
+          { text: 'Взять склянку тёмного яда (+3 Атаки, -10 Пепел)', textEn: 'Take the dark venom phial (+3 Attack, -10 Ash)', align: -10, atk: 3 }
+        ]
+      },
+      yaroslava_past: {
+        turns: [
+          { who: 'Ярослава, Беглая Волхвица', whoEn: 'Yaroslava, Runaway Volkhva', text: '«Я сама помогала чертить круг призыва... Мой долг — дождаться того, кто дойдёт до Сердца Кургана. Мы ещё встретимся у трона.»', textEn: '“I helped chalk the summoning circle myself... My debt is to aid whoever reaches the Kurgan’s Heart. We will meet again at the throne.”' }
+        ],
+        choices: [
+          { text: '«Вместе мы исправим эту ошибку.» (+15 Свет, +1 очко таланта)', textEn: '“Together we’ll undo this.” (+15 Light, +1 Talent Point)', align: 15, talentPt: 1 },
+          { text: '«Твоё раскаяние мне не поможет. Отдай снаряжение.» (-15 Пепел, +1 экипировка)', textEn: '“Your guilt won’t save me. Hand over your gear.” (-15 Ash, +1 Gear)', align: -15, gear: true }
+        ]
+      },
+      spirit_bond: {
+        turns: [
+          { who: 'Ярослава, Беглая Волхвица', whoEn: 'Yaroslava, Runaway Volkhva', text: '«Ты спас горн деда Мирослава?! Значит, в тебе ещё горит живая искра. Прими мой личный талисман — он проведёт тебя сквозь топи!»', textEn: '“You saved old Miroslav’s forge?! Then a true spark still burns in you. Take my personal talisman!”' }
+        ],
+        choices: [
+          { text: 'Принять талисман Ярославы (+1 реликвия, +25 HP, +15 Свет)', textEn: 'Accept Yaroslava’s talisman (+1 Relic, +25 HP, +15 Light)', relic: true, heal: 25, align: 15 }
+        ]
+      }
+    }
   },
   {
-    chapter: 3, icon: '🛡️',
+    chapter: 3, icon: '🛡️', portrait: 'vityaz',
     title: 'Раненый Десятник в Овраге', titleEn: 'Wounded Decurion in the Ravine',
-    turns: [
-      { who: 'Десятник Добрыня', whoEn: 'Decurion Dobrynya', text: '«Мой отряд полег от клыков Альфа-Волкодлака... Но знамя мы не отдали.»', textEn: '“My squad fell to the Alpha Volkodlak’s fangs... Yet we did not yield our banner.”' },
-      { who: 'hero', text: '«Держись, воин. Я пройду овраг и отомщу за дружину.»', textEn: '“Hold on, warrior. I will cross the ravine and avenge your company.”' }
-    ],
-    choices: [
-      { text: 'Поделиться целебной травой (+15 Свет, +1 реликвия)', textEn: 'Share healing herbs (+15 Light, +1 Relic)', align: 15, relic: true },
-      { text: 'Забрать его трофейный клинок (-10 Пепел, +1 экипировка)', textEn: 'Claim his trophy weapon (-10 Ash, +1 Gear)', align: -10, gear: true }
-    ]
+    startNode: 'root',
+    nodes: {
+      root: {
+        turns: [
+          { who: 'Десятник Добрыня', whoEn: 'Decurion Dobrynya', text: '«Кха... не подходи с подветренной стороны — стая чует кровь за версту. Мы шли закрыть Волчий Овраг, но Альфа-Волкодлак разорвал наш строй в темноте.»', textEn: '“Kgh... stay downwind—the pack scents blood a league off. We marched to seal Wolf Ravine, but the Alpha Volkodlak shattered our line in the dark.”' },
+          { who: 'hero', text: '«Держись, десятник. Кто ещё выжил?»', textEn: '“Hold on, decurion. Did anyone else survive?”' }
+        ],
+        choices: [
+          { text: '«Расскажи о слабости вожака.»', textEn: '“Tell me the Alpha’s weakness.”', next: 'alpha_info' },
+          { text: 'Перевязать его раны и отдать целебные травы (+15 Свет, +1 реликвия)', textEn: 'Bind his wounds and share herbs (+15 Light, +1 Relic)', align: 15, relic: true },
+          { text: '«Твоему отряду клинок уже не нужен.» (-15 Пепел, +1 экипировка)', textEn: '“Your squad has no use for steel now.” (-15 Ash, +1 Gear)', align: -15, gear: true }
+        ]
+      },
+      alpha_info: {
+        turns: [
+          { who: 'Десятник Добрыня', whoEn: 'Decurion Dobrynya', text: '«Он боится огня и стремительных серий — когда его шкура вспыхивает, он теряет хватку. Возьми мой оберег, воин, и отомсти за дружину.»', textEn: '“He fears fire and rapid combos—when his hide catches flame, he loses focus. Take my ward and avenge our company.”' }
+        ],
+        choices: [
+          { text: 'Принять клятву мести (+10 Свет, +3 Атаки)', textEn: 'Swear vengeance (+10 Light, +3 Attack)', align: 10, atk: 3 },
+          { text: 'Забрать его походный запас (+55 золота, +20 HP)', textEn: 'Take his field supplies (+55 Gold, +20 HP)', gold: 55, heal: 20 }
+        ]
+      }
+    }
   },
   {
-    chapter: 4, icon: '❄️',
+    chapter: 4, icon: '❄️', portrait: 'enemy_ghost',
     title: 'Костёр Забытого Дозора', titleEn: 'Fire of the Forgotten Watch',
-    turns: [
-      { who: 'Призрачный Дозорный', whoEn: 'Spectral Watchman', text: '«На перевале время остановилось. Мы всё ещё ждём смены караула из столицы, которой больше нет...»', textEn: '“Time froze upon this pass. We still await relief from a capital that no longer exists...”' },
-      { who: 'hero', text: '«Ваш дозор окончен. Покойтесь с миром.»', textEn: '“Your watch has ended. Rest in peace.”' }
-    ],
-    choices: [
-      { text: 'Отпустить души молитвой (+15 Свет, +25 макс. HP)', textEn: 'Release their souls in prayer (+15 Light, +25 Max HP)', align: 15, maxHp: 25 },
-      { text: 'Призвать их ярость в своё оружие (-15 Пепел, +4 Атаки)', textEn: 'Bind their fury to your blade (-15 Ash, +4 Attack)', align: -15, atk: 4 }
-    ]
+    startNode: 'root',
+    nodes: {
+      root: {
+        turns: [
+          { who: 'Призрачный Дозорный', whoEn: 'Spectral Watchman', text: '«Огонь не греет, но мы всё равно сидим вокруг него... Триста зим прошло, а смены караула из столицы всё нет. Скажи, живой: стоит ли ещё Белый Град?»', textEn: '“The fire gives no warmth, yet we still sit around it... Three hundred winters, and no relief from the capital. Tell me, living one: does the White City still stand?”' }
+        ],
+        choices: [
+          { text: 'Сказать правду: «Город пал, но ваша верность не напрасна.»', textEn: 'Tell the truth: “The city fell, yet your loyalty was not in vain.”', next: 'truth' },
+          { text: 'Солгать из милосердия: «Город стоит. Можете сдать пост.»', textEn: 'Lie gently: “It still stands. You are relieved of duty.”', next: 'mercy' },
+          { text: 'Поглотить их студёную ярость (-15 Пепел, +4 Атаки)', textEn: 'Drain their glacial fury (-15 Ash, +4 Attack)', align: -15, atk: 4 }
+        ]
+      },
+      truth: {
+        turns: [
+          { who: 'Призрачный Дозорный', whoEn: 'Spectral Watchman', text: '«Значит, наш бой ещё не окончен... Возьми силу нашего строя — пусть Ледяной Богатырь увидит, что живые не слабее предков.»', textEn: '“Then our battle is not yet over... Take the strength of our rank—let the Frost Bogatyr see the living stand firm.”' }
+        ],
+        choices: [
+          { text: 'Принять благословение дозора (+10 Свет, +25 макс. HP)', textEn: 'Accept the watch’s blessing (+10 Light, +25 Max HP)', align: 10, maxHp: 25 }
+        ]
+      },
+      mercy: {
+        turns: [
+          { who: 'Призрачный Дозорный', whoEn: 'Spectral Watchman', text: '«Хвала богам... Тогда мы можем сложить щиты и уйти в покой. Спасибо тебе, путник.»', textEn: '“Praise the gods... Then we may lay down our shields and rest. Thank you, traveler.”' }
+        ],
+        choices: [
+          { text: 'Проводить души в покой (+20 Свет, +40 HP, +1 очко таланта)', textEn: 'See them to peace (+20 Light, +40 HP, +1 Talent Point)', align: 20, heal: 40, talentPt: 1 }
+        ]
+      }
+    }
   },
   {
-    chapter: 5, icon: '🌑',
+    chapter: 5, icon: '🌑', portrait: 'boss_caster',
     title: 'Тайная Библиотека Затмения', titleEn: 'Hidden Library of Eclipse',
-    turns: [
-      { who: 'Шёпот Свитков', whoEn: 'Whisper of Scrolls', text: '«Здесь записано истинное имя Владыки Пепельного Кургана — князя, что обменял бессмертие на вечный пепел.»', textEn: '“Herein lies the true name of the Ash Kurgan Lord—a prince who traded mortality for endless ash.”' },
-      { who: 'hero', text: '«Значит, он когда-то был человеком. Тем проще будет сломить его.»', textEn: '“Then he was once mortal. All the easier to break him.”' }
-    ],
-    choices: [
-      { text: 'Изучить светлые контрзаклинания (+1 очко таланта, +10 Свет)', textEn: 'Study counter-spells (+1 Talent Point, +10 Light)', align: 10, talentPt: 1 },
-      { text: 'Впитать пепельную мощь (+5 Атаки, -15 HP, -15 Пепел)', textEn: 'Absorb ashen power (+5 Attack, -15 HP, -15 Ash)', align: -15, atk: 5, heal: -15 }
-    ]
+    startNode: 'root',
+    nodes: {
+      root: {
+        turns: [
+          { who: 'Шёпот Свитков', whoEn: 'Whisper of Scrolls', text: '«Ты вошёл в запретное хранилище. На обсидиановой плите выбито подлинное имя Владыки Пепельного Кургана — князя Всеслава, что отказался умирать, когда чума скосила его род.»', textEn: '“You stand in the forbidden vault. Carved in obsidian is the true name of the Kurgan Lord—Prince Vseslav, who refused death when plague took his kin.”' }
+        ],
+        choices: [
+          { text: 'Изучить светлые руны сдерживания (+1 очко таланта, +15 Свет)', textEn: 'Study Light binding runes (+1 Talent Point, +15 Light)', align: 15, talentPt: 1 },
+          { text: 'Прочесть запретный трактат Пепла (+5 Атаки, -15 HP, -15 Пепел)', textEn: 'Read the forbidden Ash codex (+5 Attack, -15 HP, -15 Ash)', align: -15, atk: 5, heal: -15 },
+          { reqClass: 'vedunya', tag: 'Ведунья', tagEn: 'Vedunya', text: 'Переписать тайную формулу Затмения (+1 реликвия, +20 макс. HP)', textEn: 'Transcribe the secret Eclipse formula (+1 Relic, +20 Max HP)', relic: true, maxHp: 20 }
+        ]
+      }
+    }
   },
   {
-    chapter: 6, icon: '⚒️',
+    chapter: 6, icon: '⚒️', portrait: 'enemy_golem',
     title: 'Кузница Подземного Сварога', titleEn: 'Subterranean Forge of Svarog',
-    turns: [
-      { who: 'Голос Горнила', whoEn: 'Voice of the Forge', text: '«Огонь не добр и не зол. Он лишь проверяет, из чего выкована твоя душа.»', textEn: '“Fire is neither kind nor cruel. It merely tests what your soul is forged from.”' },
-      { who: 'hero', text: '«Я пройду через пламя, если это спасёт землю.»', textEn: '“I will walk through fire if it saves the realm.”' }
-    ],
-    choices: [
-      { text: 'Закалить доспехи (+25 макс. HP, +25 HP)', textEn: 'Temper armor (+25 Max HP, +25 HP)', maxHp: 25, heal: 25, align: 5 },
-      { text: 'Перековать клинок в лаве (+1 экипировка, +3 Атаки)', textEn: 'Reforge blade in magma (+1 Gear, +3 Attack)', gear: true, atk: 3, align: -5 }
-    ]
+    startNode: 'root',
+    nodes: {
+      root: {
+        turns: [
+          { who: 'Голос Горнила', whoEn: 'Voice of the Forge', text: '«Молот бьёт не из ненависти, а чтобы выбить шлак из стали. Какую цену ты готов заплатить за прочность перед Разломами?»', textEn: '“The hammer strikes not from hatred, but to drive slag from steel. What price will you pay for strength before the Rifts?”' }
+        ],
+        choices: [
+          { text: 'Закалить броню в чистом пламени (+25 макс. HP, +30 HP)', textEn: 'Temper armor in pure flame (+25 Max HP, +30 HP)', maxHp: 25, heal: 30, align: 5 },
+          { text: 'Перековать клинок в магме (+1 экипировка, +3 Атаки)', textEn: 'Reforge blade in magma (+1 Gear, +3 Attack)', gear: true, atk: 3, align: -5 },
+          { reqClass: 'vityaz', tag: 'Витязь', tagEn: 'Vityaz', text: 'Выковать печать Сварога на щите (+30 макс. HP, +3 Атаки)', textEn: 'Forge Svarog’s seal on your shield (+30 Max HP, +3 Attack)', maxHp: 30, atk: 3, align: 10 }
+        ]
+      }
+    }
   },
   {
-    chapter: 7, icon: '🏰',
+    chapter: 7, icon: '🏰', portrait: 'enemy_kikimora',
     title: 'Эхо Павшей Столицы', titleEn: 'Echo of the Fallen Capital',
-    turns: [
-      { who: 'Тень Княжны', whoEn: 'Shade of the Princess', text: '«Когда небо почернело, мы закрыли ворота, но пепел прошёл сквозь камень. Не повтори нашей гордыни.»', textEn: '“When the sky blackened, we barred the gates, yet ash seeped through stone. Do not repeat our pride.”' },
-      { who: 'hero', text: '«Я дойду до Сердца Кургана и закрою разлом.»', textEn: '“I will reach the Heart of the Kurgan and seal the rift.”' }
-    ],
-    choices: [
-      { text: 'Почтить память града (+15 Свет, +1 реликвия)', textEn: 'Honor the fallen city (+15 Light, +1 Relic)', align: 15, relic: true },
-      { text: 'Забрать княжескую казну (-15 Пепел, +85 золота)', textEn: 'Claim the royal treasury (-15 Ash, +85 Gold)', align: -15, gold: 85 }
-    ]
+    startNode: 'root',
+    nodes: {
+      root: {
+        turns: [
+          { who: 'Тень Княжны', whoEn: 'Shade of the Princess', text: '«Когда над стенами поднялся пепельный вихрь, бояре спорили о золоте, пока небо не обрушилось. Скажи, зачем ты идёшь к трону моего брата?»', textEn: '“When the ash tempest rose over these walls, boyars argued over gold until the sky fell. Tell me, why do you march toward my brother’s throne?”' }
+        ],
+        choices: [
+          { text: '«Чтобы освободить его и эту землю от проклятия.» (+15 Свет, +1 реликвия)', textEn: '“To free both him and this land from the curse.” (+15 Light, +1 Relic)', align: 15, relic: true },
+          { text: '«Чтобы забрать трон, который он не удержал.» (-15 Пепел, +90 золота)', textEn: '“To claim the throne he failed to keep.” (-15 Ash, +90 Gold)', align: -15, gold: 90 }
+        ]
+      }
+    }
   },
   {
-    chapter: 8, icon: '🌊',
+    chapter: 8, icon: '🌊', portrait: 'boss_7',
     title: 'Берег Мёртвых Озёр', titleEn: 'Shore of the Dead Lakes',
-    turns: [
-      { who: 'Вещий Ворон', whoEn: 'Prophetic Raven', text: '«Ты зашёл дальше всех за последние сто лет, путник. Впереди Врата Печати. Что ты видишь в чёрной воде?»', textEn: '“You have come farther than anyone in a century. Ahead lie the Gates of the Seal. What do you see in the black water?”' },
-      { who: 'hero', text: '«Я вижу тех, ради кого начал этот поход.»', textEn: '“I see those for whom I began this march.”' }
-    ],
-    choices: [
-      { text: 'Укрепить дух перед финалом (+40 HP, +10 Свет)', textEn: 'Steel your spirit (+40 HP, +10 Light)', align: 10, heal: 40 },
-      { text: 'Отбросить сомнения ради мощи (+4 Атаки, -10 Пепел)', textEn: 'Cast aside doubt for power (+4 Attack, -10 Ash)', align: -10, atk: 4 }
-    ]
+    startNode: 'root',
+    nodes: {
+      root: {
+        turns: [
+          { who: 'Вещий Ворон', whoEn: 'Prophetic Raven', text: '«Мы снова встретились у чёрной воды, путник. За восемь глав ты изменился — озеро отражает не твоё лицо, а тяжесть твоих решений.»', textEn: '“We meet again by the black water, traveler. Eight chapters have changed you—the lake reflects not your face, but the weight of your choices.”' }
+        ],
+        choices: [
+          { reqAlignMin: 15, tag: 'Свет', tagEn: 'Light', text: '«Вода светлеет. Я не свернул с пути милосердия.» (+45 HP, +1 очко таланта)', textEn: '“The water clears. I never strayed from mercy.” (+45 HP, +1 Talent Point)', heal: 45, talentPt: 1, align: 10 },
+          { reqAlignMax: -15, tag: 'Пепел', tagEn: 'Ash', text: '«В озере пылает багровый отблеск. Тьма признаёт меня.» (+5 Атаки, +1 реликвия)', textEn: '“Crimson fire glints in the water. Darkness knows me.” (+5 Attack, +1 Relic)', atk: 5, relic: true, align: -10 },
+          { text: 'Перевести дух перед Вратами (+40 HP, +40 золота)', textEn: 'Gather strength before the Gates (+40 HP, +40 Gold)', heal: 40, gold: 40 }
+        ]
+      }
+    }
   },
   {
-    chapter: 9, icon: '⛩️',
+    chapter: 9, icon: '⛩️', portrait: 'boss_9',
     title: 'Надпись на Вратах Печати', titleEn: 'Inscription on the Seal Gates',
-    turns: [
-      { who: 'Голос Древней Печати', whoEn: 'Voice of the Ancient Seal', text: '«Тот, кто переступит порог Сердца, либо погасит чёрное солнце, либо сам займёт обсидиановый трон.»', textEn: '“Whoever crosses into the Heart shall either extinguish the black sun or claim the obsidian throne.”' },
-      { who: 'hero', text: '«Моя воля уже сделала выбор. Отворись, врата!»', textEn: '“My will has already chosen. Open, gates!”' }
-    ],
-    choices: [
-      { text: 'Принести клятву Света (+20 Свет, +1 очко таланта)', textEn: 'Swear the Oath of Light (+20 Light, +1 Talent Point)', align: 20, talentPt: 1 },
-      { text: 'Принести клятву Пепла (-20 Пепел, +6 Атаки)', textEn: 'Swear the Oath of Ash (-20 Ash, +6 Attack)', align: -20, atk: 6 }
-    ]
+    startNode: 'root',
+    nodes: {
+      root: {
+        turns: [
+          { who: 'Голос Древней Печати', whoEn: 'Voice of the Ancient Seal', text: '«За этим порогом — Сердце Кургана. Никто не выходит оттуда прежним. Произнеси свою последнюю клятву перед Вратами.»', textEn: '“Beyond this threshold lies the Kurgan’s Heart. None emerge unchanged. Speak your final oath before the Gates.”' }
+        ],
+        choices: [
+          { text: 'Клятва Рассвета: «Я погашу чёрное солнце!» (+20 Свет, +1 очко таланта, +25 HP)', textEn: 'Oath of Dawn: “I will quench the black sun!” (+20 Light, +1 Talent Point, +25 HP)', align: 20, talentPt: 1, heal: 25 },
+          { text: 'Клятва Пепла: «Я подчиню силу Кургана!» (-20 Пепел, +6 Атаки)', textEn: 'Oath of Ash: “I will bend the Kurgan to my will!” (-20 Ash, +6 Attack)', align: -20, atk: 6 }
+        ]
+      }
+    }
   },
   {
-    chapter: 10, icon: '🔥',
+    chapter: 10, icon: '🔥', portrait: 'vedunya',
     title: 'Последний Привал у Трона', titleEn: 'Last Rest Before the Throne',
-    turns: [
-      { who: 'Ярослава, Беглая Волхвица', whoEn: 'Yaroslava, Runaway Volkhva', text: '«Я прошла по твоим следам до самого Сердца. Впереди Владыка. Прими мой последний дар, герой!»', textEn: '“I followed your trail all the way to the Heart. The Lord awaits. Take my final gift, hero!”' },
-      { who: 'hero', text: '«Спасибо, Ярослава. Сегодня пепел развеется навсегда.»', textEn: '“Thank you, Yaroslava. Today the ash scatters forever.”' }
-    ],
-    choices: [
-      { text: 'Полное восстановление сил (+60 HP, +20 макс. HP)', textEn: 'Full restoration (+60 HP, +20 Max HP)', heal: 60, maxHp: 20, align: 10 },
-      { text: 'Благословение последнего удара (+6 Атаки, +1 реликвия)', textEn: 'Blessing of the final strike (+6 Attack, +1 Relic)', atk: 6, relic: true, align: 0 }
-    ]
+    startNode: 'root',
+    nodes: {
+      root: {
+        turns: [
+          { who: 'Ярослава, Беглая Волхвица', whoEn: 'Yaroslava, Runaway Volkhva', text: '«Я шла по твоим следам сквозь вьюгу и магму... Впереди Владыка Пепельного Кургана. Я отдала последние силы, чтобы пронести сюда этот дар.»', textEn: '“I followed your trail through blizzard and magma... Ahead waits the Lord of the Ash Kurgan. I spent my last strength bringing this gift to you.”' },
+          { who: 'hero', text: '«Спасибо, Ярослава. Сегодня этот кошмар закончится.»', textEn: '“Thank you, Yaroslava. Tonight this nightmare ends.”' }
+        ],
+        choices: [
+          { text: 'Принять полное исцеление (+70 HP, +25 макс. HP, +10 Свет)', textEn: 'Accept full restoration (+70 HP, +25 Max HP, +10 Light)', heal: 70, maxHp: 25, align: 10 },
+          { text: 'Зачаровать оружие на решающий удар (+6 Атаки, +1 реликвия)', textEn: 'Enchant weapon for the final blow (+6 Attack, +1 Relic)', atk: 6, relic: true }
+        ]
+      }
+    }
   }
 ];

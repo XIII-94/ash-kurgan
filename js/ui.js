@@ -124,9 +124,13 @@ export function updateCombatUI(combat, onUseSkill) {
   const en = combat.enemy;
   if (en) {
     document.getElementById('enemy-name').textContent = en.name;
+    const bossPortraits = {
+      1: 'boss_warrior', 2: 'boss_2', 3: 'enemy_elite', 4: 'boss_4', 5: 'boss_caster',
+      6: 'boss_6', 7: 'boss_7', 8: 'boss_8', 9: 'boss_9', 10: 'boss_10'
+    };
     const enemyAsset = en.isBoss
-      ? (run.chapter === 10 ? 'boss_10' : ([2, 5, 6, 7].includes(run.chapter) ? 'boss_caster' : 'boss_warrior'))
-      : (en.kind === 'elite' ? 'enemy_elite' : 'enemy_normal');
+      ? (bossPortraits[run.chapter] || 'boss_warrior')
+      : (en.portrait || (en.kind === 'elite' ? 'enemy_elite' : 'enemy_normal'));
     document.getElementById('enemy-portrait').innerHTML = buildUnitPortrait(enemyAsset, en.icon || (en.isBoss ? '👑' : '💀'), en.phase >= 2 ? '#ff3b3b' : '#b55cff');
     document.getElementById('boss-aura').hidden = !(en.isBoss && en.phase >= 2);
     const pBadge = document.getElementById('enemy-phase-badge');
