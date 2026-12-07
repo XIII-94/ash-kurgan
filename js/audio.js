@@ -45,8 +45,25 @@ class AudioEngine {
 
       this.applyVolumes();
       this.initialized = true;
+      this._bindVisibilityPause();
       this._startSequencer();
     } catch (_) {}
+  }
+
+  _bindVisibilityPause() {
+    if (this._visBound) return;
+    this._visBound = true;
+    const syncAudioState = () => {
+      if (!this.ctx) return;
+      if (document.hidden) {
+        if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+      } else {
+        if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      }
+    };
+    document.addEventListener('visibilitychange', syncAudioState);
+    window.addEventListener('blur', () => { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); });
+    window.addEventListener('focus', () => { if (this.ctx && !document.hidden && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); });
   }
 
   applyVolumes() {

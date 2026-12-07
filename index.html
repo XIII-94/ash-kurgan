@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Хроники Пепельного Кургана — v4.4.2</title>
+  <title>Хроники Пепельного Кургана — v4.5</title>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Uncial+Antiqua&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./css/style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/pixi.js@8.6.6/dist/pixi.min.js" defer></script>
 </head>
 <body>
   <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
@@ -43,7 +42,6 @@
       <button id="btn-talents" class="btn-icon tilt-btn" aria-label="Таланты" title="Таланты">🌳 <span id="talent-pts-badge" class="pill" hidden>0</span></button>
       <button id="btn-gear" class="btn-icon tilt-btn" aria-label="Снаряжение" title="Снаряжение">⚔️</button>
       <button id="btn-chronicle" class="btn-icon tilt-btn" aria-label="Летопись" title="Летопись">📜</button>
-      <button id="btn-balance-hud" class="btn-icon tilt-btn" aria-label="Баланс-бот" title="Баланс-бот (B)">⚖️</button>
       <button id="btn-settings-hud" class="btn-icon tilt-btn" aria-label="Настройки" title="Настройки">⚙️</button>
     </div>
   </header>
@@ -53,14 +51,13 @@
     <section class="menu-card forged-panel">
       <div class="menu-emblem" aria-hidden="true">🔥</div>
       <h1 class="menu-title" data-i18n="gameTitle">Хроники Пепельного Кургана</h1>
-      <p class="menu-sub" data-i18n="gameSub">Сага Десяти Глав · Издание v4.4.2</p>
+      <p class="menu-sub" data-i18n="gameSub">Сага Десяти Глав · Издание v4.5</p>
 
       <div id="class-grid" class="class-grid" role="radiogroup" aria-label="Выбор класса"></div>
 
       <div class="menu-actions">
         <button id="btn-start-run" class="btn-primary tilt-btn" data-i18n="startRun">Начать поход</button>
         <button id="btn-saves" class="btn-secondary tilt-btn" data-i18n="saves">Сохранения (3 слота)</button>
-        <button id="btn-balance-menu" class="btn-secondary tilt-btn" data-i18n="balanceBot">⚖️ Баланс-бот</button>
         <button id="btn-settings-menu" class="btn-secondary tilt-btn" data-i18n="settings">⚙️ Настройки</button>
         <button id="btn-lang-quick" class="btn-secondary tilt-btn">🌐 RU / EN</button>
       </div>
@@ -279,7 +276,7 @@
   <div id="modal-balance" class="modal" hidden role="dialog" aria-modal="true" aria-label="Симулятор баланса">
     <div class="modal-box forged-panel xwide">
       <div class="modal-head">
-        <h2>⚖️ <span data-i18n="balTitle">Симулятор баланса (Playtest Bot v4.4.2 · 10 Глав)</span></h2>
+        <h2>⚖️ <span data-i18n="balTitle">Симулятор баланса (Playtest Bot v4.5 · 10 Глав)</span></h2>
         <button class="btn-close" data-close="modal-balance" aria-label="Закрыть">✕</button>
       </div>
       <div class="bal-top-grid">
@@ -323,6 +320,20 @@
       <div id="bal-verdict" class="bal-verdict" data-i18n="balPrompt">Запустите симуляцию для анализа баланса.</div>
       <div id="bal-table-wrap"></div>
       <div id="bal-chart-wrap" class="bal-chart-wrap"></div>
+    </div>
+  </div>
+
+  <!-- МОДАЛКА: ИНФО / ПОРАЖЕНИЕ (замена системных alert для VK Play) -->
+  <div id="modal-info" class="modal" hidden role="dialog" aria-modal="true" aria-label="Сообщение">
+    <div class="modal-box forged-panel">
+      <div class="modal-head">
+        <h2 id="info-modal-title">Справка</h2>
+        <button class="btn-close" data-close="modal-info" aria-label="Закрыть">✕</button>
+      </div>
+      <p id="info-modal-body" style="line-height:1.6;margin-bottom:18px;"></p>
+      <div style="text-align:center;">
+        <button id="info-modal-ok" class="btn-primary tilt-btn" data-close="modal-info">OK</button>
+      </div>
     </div>
   </div>
 

@@ -16,8 +16,8 @@ export const FORMULAS = {
   fatigueMin: 0.40,
   ultChargeTarget: 10,
   cursedSelfDmg: 3,
-  chapterHpScale: (ch) => 1 + (ch - 1) * 0.28,
-  chapterAtkScale: (ch) => 1 + (ch - 1) * 0.16,
+  chapterHpScale: (ch) => 1 + (ch - 1) * 0.29,
+  chapterAtkScale: (ch) => 1 + (ch - 1) * 0.17,
   xpToNext: (lvl) => Math.round(60 * Math.pow(1.28, lvl - 1))
 };
 
@@ -96,7 +96,7 @@ export const CHAPTERS = [
     story: 'Три луны назад над Пепельным Курганом раскололось небо, и серый пепел накрыл княжеские земли. Деревни опустели, а древние капища проснулись. Вы вступаете в обугленный бор, где первый страж уже чует живую кровь.',
     storyEn: 'Three moons ago, the sky split above the Ash Kurgan, blanketing the realm in gray cinders. Villages fell silent and ancient shrines awoke. You enter the charred pinewood where the first guardian already scents living blood.',
     boss: {
-      name: 'Костяной Воевода', nameEn: 'Bone Voivode', hp: 210, atk: 16,
+      name: 'Костяной Воевода', nameEn: 'Bone Voivode', hp: 227, atk: 17,
       lines: [
         '«Ни один смертный не пройдёт за черту пепла!»',
         '«Мои кости закалены в горниле Кургана! Вставайте, павшие!»',
@@ -117,7 +117,7 @@ export const CHAPTERS = [
     story: 'За сгоревшим лесом тропа тонет в трясине, где веками хоронили нечистых колдунов. Болотные огни заманивают путников в омуты, а в самой глубине топей пробудилась их древняя хозяйка.',
     storyEn: 'Beyond the burned forest, the path sinks into a mire where dark sorcerers were buried for centuries. Marsh lights lure travelers into black pools, and deep within the bog its ancient mistress has awakened.',
     boss: {
-      name: 'Матерь Топей', nameEn: 'Mother of the Mire', hp: 265, atk: 18,
+      name: 'Матерь Топей', nameEn: 'Mother of the Mire', hp: 286, atk: 19,
       lines: [
         '«Ступай мягче, гость... трясина любит терпеливых.»',
         '«Яд в твоих жилах поёт колыбельную! Дыши глубже!»',
@@ -138,7 +138,7 @@ export const CHAPTERS = [
     story: 'Выбравшись из болот, вы поднимаетесь к красным скалам Волчьего Оврага. Стаи оборотней, испивших пепельной воды, сбились под знаменем свирепого вожака.',
     storyEn: 'Emerging from the bogs, you climb toward the red cliffs of Wolf Ravine. Packs of skinchangers who drank the ashen waters have gathered beneath a ferocious alpha.',
     boss: {
-      name: 'Альфа-Волкодлак', nameEn: 'Alpha Volkodlak', hp: 325, atk: 20,
+      name: 'Альфа-Волкодлак', nameEn: 'Alpha Volkodlak', hp: 351, atk: 22,
       lines: [
         '«Свежая добыча сама пришла в логово стаи!»',
         '«Кровь! Больше крови под багровой луной!»',
@@ -159,7 +159,7 @@ export const CHAPTERS = [
     story: 'На перевале пепел смешивается со снегом. Древние дружинники, замёрзшие здесь во время забытого похода, поднялись по зову Кургана в ледяных латах.',
     storyEn: 'Upon the mountain pass, cinders mingle with snow. Ancient warriors frozen here during a forgotten campaign have risen in ice-bound mail at the Kurgan’s call.',
     boss: {
-      name: 'Ледяной Богатырь', nameEn: 'Frost Bogatyr', hp: 390, atk: 22,
+      name: 'Ледяной Богатырь', nameEn: 'Frost Bogatyr', hp: 421, atk: 24,
       lines: [
         '«Холод хранит верность лучше любой клятвы.»',
         '«Буря сметает живых, как сухую листву!»',
@@ -180,7 +180,7 @@ export const CHAPTERS = [
     story: 'На середине пути высится Храм Затмения — место, где отступники-волхвы впервые вскрыли печать под Курганом. Здесь воздух гудит от запретных заклятий.',
     storyEn: 'Midway stands the Temple of Eclipse—where apostate volkhvs first broke the seal beneath the Kurgan. Here the air hums with forbidden incantations.',
     boss: {
-      name: 'Волхв Затмения', nameEn: 'Volkhv of Eclipse', hp: 460, atk: 25,
+      name: 'Волхв Затмения', nameEn: 'Volkhv of Eclipse', hp: 497, atk: 27,
       lines: [
         '«Мы погасили солнце, чтобы увидеть истинный свет пепла.»',
         '«Тьма сгущается! Твои руны бессильны против затмения!»',
@@ -201,7 +201,7 @@ export const CHAPTERS = [
     story: 'Земля у подножия главного хребта расколота лавовыми реками. В этих разломах жрецы пепла куют чёрные клинки для грядущего нашествия.',
     storyEn: 'The earth beneath the main ridge is split by rivers of lava. Within these rifts, ash priests forge black blades for the coming invasion.',
     boss: {
-      name: 'Жрец Пепла', nameEn: 'Priest of Cinders', hp: 535, atk: 27,
+      name: 'Жрец Пепла', nameEn: 'Priest of Cinders', hp: 578, atk: 29,
       lines: [
         '«Всё рождается в огне и в пепел возвращается!»',
         '«Горнило требует новой жертвы!»',
@@ -222,7 +222,7 @@ export const CHAPTERS = [
     story: 'Руины некогда великого града стерегут его бывшие защитники, обращённые в призраков. Над центральной башней кружит крылатый вестник гибели.',
     storyEn: 'The ruins of a once-great city are guarded by its former defenders turned wraiths. Above the central tower circles a winged harbinger of doom.',
     boss: {
-      name: 'Буревестник Праха', nameEn: 'Harbinger of Dust', hp: 615, atk: 30,
+      name: 'Буревестник Праха', nameEn: 'Harbinger of Dust', hp: 664, atk: 32,
       lines: [
         '«Этот град пал за тысячу лет до твоего рождения.»',
         '«Ветер праха сдует тебя со стен!»',
@@ -243,7 +243,7 @@ export const CHAPTERS = [
     story: 'У Мёртвых Озёр вода не отражает неба — лишь лица тех, кто не вернулся из похода. На берегу ждёт Палач Кургана, собирающий дань с каждой души.',
     storyEn: 'At the Dead Lakes, the water reflects no sky—only the faces of those who never returned. On the shore waits the Kurgan Executioner, collecting toll from every soul.',
     boss: {
-      name: 'Палач Кургана', nameEn: 'Kurgan Executioner', hp: 700, atk: 33,
+      name: 'Палач Кургана', nameEn: 'Kurgan Executioner', hp: 756, atk: 36,
       lines: [
         '«Твоё имя уже высечено на моём топоре.»',
         '«Никакой щит не спасёт от приговора!»',
@@ -264,7 +264,7 @@ export const CHAPTERS = [
     story: 'Перед вами исполинские врата из чёрного обсидиана. Древний Страж Печати, созданный первыми богами, испытывает каждого, кто осмелится войти в Сердце.',
     storyEn: 'Before you tower colossal gates of black obsidian. The ancient Keeper of the Seal, wrought by the first gods, tests all who dare enter the Heart.',
     boss: {
-      name: 'Страж Печати', nameEn: 'Keeper of the Seal', hp: 795, atk: 36,
+      name: 'Страж Печати', nameEn: 'Keeper of the Seal', hp: 859, atk: 39,
       lines: [
         '«Врата заперты не для защиты Владыки, а чтобы удержать его внутри.»',
         '«Докажи, что твоя воля крепче обсидиана!»',
@@ -285,7 +285,7 @@ export const CHAPTERS = [
     story: 'В самом сердце Кургана пылает чёрное солнце. На троне из спечённых костей и пепла восседает Владыка. От вашего клинка и выборов в пути зависит, взойдёт ли над землёй новый рассвет.',
     storyEn: 'In the very heart of the Kurgan burns a black sun. Upon a throne of fused bone and cinder sits the Lord. Upon your blade and past choices depends whether a new dawn rises over the land.',
     boss: {
-      name: 'Владыка Пепельного Кургана', nameEn: 'Lord of the Ash Kurgan', hp: 920, atk: 40,
+      name: 'Владыка Пепельного Кургана', nameEn: 'Lord of the Ash Kurgan', hp: 994, atk: 43,
       lines: [
         '«Ты прошёл десять кругов пепла лишь затем, чтобы стать частью моего трона.»',
         '«Восстань, пламя древней Нави! Сотри эту искру!»',
@@ -457,11 +457,11 @@ const LEGACY_KEYS = ['ash_kurgan_v4_slot_auto', 'ash_kurgan_v31_save'];
 export function createRunState(classId = 'vityaz') {
   const cls = CLASSES[classId] || CLASSES.vityaz;
   return {
-    version: 4.4, classId: cls.id, chapter: 1, level: 1, xp: 0,
+    version: 4.5, classId: cls.id, chapter: 1, level: 1, xp: 0,
     talentPoints: 1, talents: [], gold: 40, align: 0,
     hp: cls.hp, maxHp: cls.hp, atk: cls.atk, crit: cls.crit, maxMana: cls.maxMana,
     relics: [], relicBag: [], equipment: { weapon: null, armor: null, amulet: null },
-    bag: [], flags: {}, chronicle: [`Начат поход за класс «${cls.name}».`],
+    bag: [], flags: {}, seenEvents: [], chronicle: [`Начат поход за класс «${cls.name}».`],
     map: null, stats: { battlesWon: 0, bossesDefeated: 0 }
   };
 }
@@ -500,6 +500,7 @@ export function loadFromSlot(slot = 'auto') {
     if (!raw) return null;
     GameState.run = JSON.parse(raw).run;
     if (!Array.isArray(GameState.run.relicBag)) GameState.run.relicBag = [];
+    if (!Array.isArray(GameState.run.seenEvents)) GameState.run.seenEvents = [];
     return GameState.run;
   } catch (_) { return null; }
 }

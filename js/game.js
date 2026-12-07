@@ -111,13 +111,13 @@ async function bootstrap() {
   document.getElementById('btn-balance-menu')?.addEventListener('click', toggleBal);
   document.getElementById('btn-balance-hud')?.addEventListener('click', toggleBal);
   window.addEventListener('keydown', (e) => {
-    if (e.code === 'KeyB' && !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement?.tagName)) toggleBal();
+    if (e.ctrlKey && e.shiftKey && e.code === 'KeyB') { e.preventDefault(); toggleBal(); }
   });
 
   document.getElementById('btn-autobattle')?.addEventListener('click', () => Combat.toggleAutoBattle());
   document.getElementById('btn-autospeed')?.addEventListener('click', () => Combat.cycleAutoSpeed());
   document.getElementById('btn-ultimate')?.addEventListener('click', () => Combat.useUltimate());
-  document.getElementById('btn-tutorial')?.addEventListener('click', () => alert(t('cursedWarn')));
+  document.getElementById('btn-tutorial')?.addEventListener('click', () => showInfoModal(t('helpTitle'), t('cursedWarn')));
 
   Combat.setCallbacks({
     onUpdateUI: (c) => updateCombatUI(c, (idx) => Combat.useSkill(idx)),
@@ -145,12 +145,21 @@ async function bootstrap() {
       goToMap(false);
     },
     onDefeat: () => {
-      alert(t('defeatMsg'));
-      showScreen('screen-menu');
+      showInfoModal(t('defeatTitle'), t('defeatMsg'), () => showScreen('screen-menu'));
     }
   });
 
   await runLoader();
+}
+
+function showInfoModal(title, body, onClose = null) {
+  const m = document.getElementById('modal-info');
+  if (!m) return;
+  document.getElementById('info-modal-title').textContent = title;
+  document.getElementById('info-modal-body').textContent = body;
+  const ok = document.getElementById('info-modal-ok');
+  if (ok) ok.onclick = () => { m.hidden = true; if (onClose) onClose(); };
+  m.hidden = false;
 }
 
 window.addEventListener('DOMContentLoaded', bootstrap);

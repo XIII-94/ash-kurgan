@@ -46,8 +46,8 @@ class CombatEngine {
     const hpScale = FORMULAS.chapterHpScale(run.chapter) * FORMULAS.enemyHpMult;
     const atkScale = FORMULAS.chapterAtkScale(run.chapter) * FORMULAS.enemyDmgMult;
     const isBoss = kind === 'boss', isElite = kind === 'elite';
-    const baseHp = isBoss ? ch.boss.hp : isElite ? 175 : 130;
-    const baseAtk = isBoss ? ch.boss.atk : isElite ? 16 : 13;
+    const baseHp = isBoss ? ch.boss.hp : isElite ? 180 : 135;
+    const baseAtk = isBoss ? ch.boss.atk : isElite ? 17 : 14;
     const maxHp = Math.round(baseHp * (isBoss ? FORMULAS.enemyHpMult : hpScale));
     const atk = Math.round(baseAtk * (isBoss ? FORMULAS.enemyDmgMult : atkScale));
 

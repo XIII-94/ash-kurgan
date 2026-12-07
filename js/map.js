@@ -439,8 +439,12 @@ export function openNodeScreen(node, onDone) {
     return;
   }
 
-  // Сюжетное событие (25 уникальных)
-  const ev = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+  // Сюжетное событие (25 уникальных, без повторов за забег)
+  if (!Array.isArray(run.seenEvents)) run.seenEvents = [];
+  let unseen = EVENTS.filter((e) => !run.seenEvents.includes(e.id));
+  if (unseen.length === 0) { run.seenEvents = []; unseen = EVENTS; }
+  const ev = unseen[Math.floor(Math.random() * unseen.length)];
+  run.seenEvents.push(ev.id);
   iconEl.textContent = ev.icon;
   titleEl.textContent = loc(ev, 'title');
   descEl.textContent = loc(ev, 'desc');
