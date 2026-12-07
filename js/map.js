@@ -328,7 +328,7 @@ export function openNodeScreen(node, onDone) {
             if (ch.maxHp) run.maxHp += ch.maxHp;
             if (ch.heal) run.hp = Math.max(1, Math.min(getDerivedStats(run).maxHp, run.hp + ch.heal));
             if (ch.talentPt) run.talentPoints += ch.talentPt;
-            if (ch.relic) { const pool = RELICS.filter((r) => !run.relics.includes(r.id)); if (pool.length) run.relics.push(pool[Math.floor(Math.random() * pool.length)].id); }
+            if (ch.relic) { const pool = RELICS.filter((r) => !run.relics.includes(r.id) && !(run.relicBag || []).includes(r.id)); if (pool.length) run.relics.push(pool[Math.floor(Math.random() * pool.length)].id); }
             if (ch.gear) run.bag.push({ ...EQUIPMENT_POOL[Math.floor(Math.random() * EQUIPMENT_POOL.length)] });
             run.chronicle.push(`«${loc(dlg, 'title')}»: ${label}`);
             saveToSlot('auto');
@@ -375,14 +375,14 @@ export function openNodeScreen(node, onDone) {
   // Магазин
   if (node.type === 'shop') {
     const scale = 1 + (run.chapter - 1) * 0.15;
-    const potionPrice = Math.round(30 * scale), relic = RELICS.find((r) => !run.relics.includes(r.id)) || RELICS[0], relicPrice = Math.round(75 * scale);
+    const potionPrice = Math.round(30 * scale), relic = RELICS.find((r) => !run.relics.includes(r.id) && !(run.relicBag || []).includes(r.id)) || RELICS[0], relicPrice = Math.round(75 * scale);
     const eq = EQUIPMENT_POOL[Math.floor(Math.random() * EQUIPMENT_POOL.length)], eqPrice = Math.round(eq.price * scale);
     iconEl.textContent = '🛒'; titleEl.textContent = t('shopTitle');
     descEl.textContent = isEn ? `You carry ${run.gold} 🪙. Choose your wares:` : `У вас ${run.gold} 🪙. Выберите товар:`;
     const grid = document.createElement('div'); grid.className = 'shop-grid';
     [
       { label: isEn ? `🧪 Potion (+40 HP) — ${potionPrice} 🪙` : `🧪 Зелье (+40 HP) — ${potionPrice} 🪙`, buy: () => { if (run.gold >= potionPrice) { run.gold -= potionPrice; run.hp = Math.min(getDerivedStats(run).maxHp, run.hp + 40); } } },
-      { label: `${relic.icon} ${loc(relic, 'name')} — ${relicPrice} 🪙`, buy: () => { if (run.gold >= relicPrice && !run.relics.includes(relic.id)) { run.gold -= relicPrice; run.relics.push(relic.id); } } },
+      { label: `${relic.icon} ${loc(relic, 'name')} — ${relicPrice} 🪙`, buy: () => { if (run.gold >= relicPrice && !run.relics.includes(relic.id) && !(run.relicBag || []).includes(relic.id)) { run.gold -= relicPrice; run.relics.push(relic.id); } } },
       { label: `⚔️ ${loc(eq, 'name')} — ${eqPrice} 🪙`, buy: () => { if (run.gold >= eqPrice) { run.gold -= eqPrice; run.bag.push({ ...eq }); } } }
     ].forEach((item) => {
       const b = document.createElement('button'); b.className = 'shop-item'; b.textContent = item.label;
@@ -390,7 +390,7 @@ export function openNodeScreen(node, onDone) {
       grid.appendChild(b);
     });
     extraEl.appendChild(grid);
-    if (run.bag.length > 0) {
+    if (run.bag.length > 0 || (run.relicBag && run.relicBag.length > 0)) {
       const sellHead = document.createElement('h4');
       sellHead.style.cssText = 'margin:10px 0 6px;color:var(--accent);';
       sellHead.textContent = isEn ? 'Sell from Satchel (50% value):' : 'Продать из рюкзака (за 50% цены):';
@@ -406,6 +406,25 @@ export function openNodeScreen(node, onDone) {
           const realIdx = run.bag.indexOf(item);
           if (realIdx !== -1) {
             run.bag.splice(realIdx, 1);
+            run.gold += val;
+            sb.remove();
+            descEl.textContent = isEn ? `Remaining: ${run.gold} 🪙.` : `Осталось: ${run.gold} 🪙.`;
+            saveToSlot('auto');
+          }
+        };
+        sellGrid.appendChild(sb);
+      });
+      (run.relicBag || []).forEach((rid) => {
+        const rel = RELICS.find((x) => x.id === rid);
+        if (!rel) return;
+        const val = 40;
+        const sb = document.createElement('button');
+        sb.className = 'shop-item';
+        sb.textContent = `${isEn ? 'Sell' : 'Продать'}: ${rel.icon} ${loc(rel, 'name')} (+${val} 🪙)`;
+        sb.onclick = () => {
+          const idx = run.relicBag.indexOf(rid);
+          if (idx !== -1) {
+            run.relicBag.splice(idx, 1);
             run.gold += val;
             sb.remove();
             descEl.textContent = isEn ? `Remaining: ${run.gold} 🪙.` : `Осталось: ${run.gold} 🪙.`;
@@ -438,7 +457,7 @@ function applyChoiceButton(container, ch, sourceTitle, flagKey, onDone) {
     if (ch.maxHp) run.maxHp += ch.maxHp;
     if (ch.heal) run.hp = Math.max(1, Math.min(getDerivedStats(run).maxHp, run.hp + ch.heal));
     if (ch.talentPt) run.talentPoints += ch.talentPt;
-    if (ch.relic) { const pool = RELICS.filter((r) => !run.relics.includes(r.id)); if (pool.length) run.relics.push(pool[Math.floor(Math.random() * pool.length)].id); }
+    if (ch.relic) { const pool = RELICS.filter((r) => !run.relics.includes(r.id) && !(run.relicBag || []).includes(r.id)); if (pool.length) run.relics.push(pool[Math.floor(Math.random() * pool.length)].id); }
     if (ch.gear) run.bag.push({ ...EQUIPMENT_POOL[Math.floor(Math.random() * EQUIPMENT_POOL.length)] });
     if (flagKey && ch.setFlag !== undefined) run.flags[flagKey] = ch.setFlag;
     run.chronicle.push(`«${sourceTitle}»: ${label}`);

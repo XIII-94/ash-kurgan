@@ -4,7 +4,7 @@
 export const DICT = {
   ru: {
     gameTitle: 'Хроники Пепельного Кургана',
-    gameSub: 'Сага Десяти Глав · Сюжетное издание v4.4',
+    gameSub: 'Сага Десяти Глав · Сюжетное издание v4.4.1',
     startRun: 'Начать поход',
     saves: 'Сохранения (3 слота)',
     balanceBot: '⚖️ Баланс-бот',
@@ -25,7 +25,7 @@ export const DICT = {
     setSfx: 'Громкость эффектов (SFX)',
     setCb: 'Цветокоррекция (дальтонизм)',
     setFont: 'Размер шрифта UI',
-    balTitle: 'Симулятор баланса (Playtest Bot v4.4 · 10 Глав)',
+    balTitle: 'Симулятор баланса (Playtest Bot v4.4.1 · 10 Глав)',
     balRunsLabel: 'Забегов на класс',
     balStratLabel: 'Стратегия бота',
     balStartBtn: '▶ Запустить',
@@ -50,6 +50,14 @@ export const DICT = {
     bagTitle: 'Рюкзак',
     bagEmpty: 'Рюкзак пуст.',
     equipBtn: 'Надеть',
+    unequipBtn: 'Снять',
+    slotWeapon: 'Оружие',
+    slotArmor: 'Броня',
+    slotAmulet: 'Амулет',
+    activeRelicsTitle: 'Надетые артефакты (Реликвии)',
+    bagRelicsTitle: 'Артефакты в рюкзаке',
+    noRelicsEquipped: 'Нет надетых артефактов.',
+    noRelicsBag: 'Снятых артефактов нет.',
     emptySlot: 'Пусто',
     saveBtn: 'Сохранить',
     loadBtn: 'Загрузить',
@@ -88,7 +96,7 @@ export const DICT = {
   },
   en: {
     gameTitle: 'Chronicles of the Ash Kurgan',
-    gameSub: 'Ten-Chapter Saga · Story Edition v4.4',
+    gameSub: 'Ten-Chapter Saga · Story Edition v4.4.1',
     startRun: 'Begin Expedition',
     saves: 'Saves (3 Slots)',
     balanceBot: '⚖️ Balance Bot',
@@ -109,7 +117,7 @@ export const DICT = {
     setSfx: 'Effects Volume (SFX)',
     setCb: 'Colorblind Correction',
     setFont: 'UI Font Size',
-    balTitle: 'Balance Simulator (Playtest Bot v4.4 · 10 Chapters)',
+    balTitle: 'Balance Simulator (Playtest Bot v4.4.1 · 10 Chapters)',
     balRunsLabel: 'Runs per Class',
     balStratLabel: 'Bot Strategy',
     balStartBtn: '▶ Run Simulation',
@@ -134,6 +142,14 @@ export const DICT = {
     bagTitle: 'Satchel',
     bagEmpty: 'Your satchel is empty.',
     equipBtn: 'Equip',
+    unequipBtn: 'Unequip',
+    slotWeapon: 'Weapon',
+    slotArmor: 'Armor',
+    slotAmulet: 'Amulet',
+    activeRelicsTitle: 'Equipped Artifacts (Relics)',
+    bagRelicsTitle: 'Artifacts in Satchel',
+    noRelicsEquipped: 'No artifacts equipped.',
+    noRelicsBag: 'No unequipped artifacts.',
     emptySlot: 'Empty',
     saveBtn: 'Save',
     loadBtn: 'Load',
@@ -187,8 +203,8 @@ export function setLanguage(lang) {
   currentLang = DICT[lang] ? lang : 'ru';
   document.documentElement.lang = currentLang;
   document.title = currentLang === 'en'
-    ? 'Chronicles of the Ash Kurgan — v4.4'
-    : 'Хроники Пепельного Кургана — v4.4';
+    ? 'Chronicles of the Ash Kurgan — v4.4.1'
+    : 'Хроники Пепельного Кургана — v4.4.1';
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.getAttribute('data-i18n');
     if (DICT[currentLang][key]) el.textContent = DICT[currentLang][key];

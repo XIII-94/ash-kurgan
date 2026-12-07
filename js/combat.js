@@ -415,7 +415,7 @@ class CombatEngine {
         run.chronicle.push(isEn ? `Looted gear: ${loc(eq, 'name')}.` : `Добыто снаряжение: ${loc(eq, 'name')}.`);
       }
       if (this.enemy.isBoss) {
-        const pool = RELICS.filter((r) => !run.relics.includes(r.id));
+        const pool = RELICS.filter((r) => !run.relics.includes(r.id) && !(run.relicBag || []).includes(r.id));
         if (pool.length) run.relics.push(pool[Math.floor(Math.random() * pool.length)].id);
         run.stats.bossesDefeated++;
         run.chronicle.push(isEn ? `Defeated boss: ${this.enemy.name}!` : `Повержен владыка главы: ${this.enemy.name}!`);

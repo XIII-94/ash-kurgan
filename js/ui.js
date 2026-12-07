@@ -196,21 +196,120 @@ export function renderTalentsModal() {
 
 export function renderGearModal() {
   const run = GameState.run; if (!run) return;
-  const slotsEl = document.getElementById('gear-slots'), bagEl = document.getElementById('gear-bag'), setsEl = document.getElementById('relic-sets-view');
+  if (!Array.isArray(run.relicBag)) run.relicBag = [];
+  const slotsEl = document.getElementById('gear-slots'), bagEl = document.getElementById('gear-bag');
+  const relActEl = document.getElementById('relic-active-list'), relBagEl = document.getElementById('relic-bag-list');
+  const setsEl = document.getElementById('relic-sets-view');
+
+  const slotNames = { weapon: t('slotWeapon'), armor: t('slotArmor'), amulet: t('slotAmulet') };
+  const refreshAfterChange = () => {
+    const d = getDerivedStats(run);
+    if (run.hp > d.maxHp) run.hp = d.maxHp;
+    saveToSlot('auto');
+    renderGearModal();
+    updateTopHUD();
+    window.dispatchEvent(new CustomEvent('ashkurgan:statsChanged'));
+  };
+
   slotsEl.innerHTML = `<h3>${t('equippedTitle')}</h3>`;
   ['weapon', 'armor', 'amulet'].forEach((slot) => {
-    const eq = run.equipment[slot], div = document.createElement('div'); div.className = 'gear-slot-card';
-    div.innerHTML = `<strong>${slot.toUpperCase()}:</strong> ${eq ? `${loc(eq, 'name')} (${loc(eq, 'desc') || `+${eq.atk || eq.hp || 0}`})` : t('emptySlot')}`;
+    const eq = run.equipment[slot], div = document.createElement('div');
+    div.className = 'gear-slot-card';
+    div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+    const info = document.createElement('span');
+    info.innerHTML = `<strong>${slotNames[slot]}:</strong> ${eq ? `${loc(eq, 'name')} (${loc(eq, 'desc') || `+${eq.atk || eq.hp || 0}`})` : t('emptySlot')}`;
+    div.appendChild(info);
+    if (eq) {
+      const unBtn = document.createElement('button');
+      unBtn.className = 'btn-small';
+      unBtn.textContent = t('unequipBtn');
+      unBtn.onclick = () => {
+        Audio.playTick();
+        run.bag.push(eq);
+        run.equipment[slot] = null;
+        refreshAfterChange();
+      };
+      div.appendChild(unBtn);
+    }
     slotsEl.appendChild(div);
   });
+
   bagEl.innerHTML = `<h3>${t('bagTitle')}</h3>`;
   if (!run.bag.length) bagEl.innerHTML += `<p class="muted">${t('bagEmpty')}</p>`;
   run.bag.forEach((item, idx) => {
-    const div = document.createElement('div'); div.className = 'bag-item'; div.innerHTML = `<strong>${loc(item, 'name')}</strong> (${item.slot}) `;
-    const eqBtn = document.createElement('button'); eqBtn.className = 'btn-small'; eqBtn.textContent = t('equipBtn');
-    eqBtn.onclick = () => { const prev = run.equipment[item.slot]; run.equipment[item.slot] = item; run.bag.splice(idx, 1); if (prev) run.bag.push(prev); saveToSlot('auto'); renderGearModal(); };
-    div.appendChild(eqBtn); bagEl.appendChild(div);
+    const div = document.createElement('div');
+    div.className = 'bag-item';
+    div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+    const info = document.createElement('span');
+    info.innerHTML = `<strong>${loc(item, 'name')}</strong> (${slotNames[item.slot] || item.slot})`;
+    div.appendChild(info);
+    const eqBtn = document.createElement('button');
+    eqBtn.className = 'btn-small';
+    eqBtn.textContent = t('equipBtn');
+    eqBtn.onclick = () => {
+      Audio.playTick();
+      const prev = run.equipment[item.slot];
+      run.equipment[item.slot] = item;
+      run.bag.splice(idx, 1);
+      if (prev) run.bag.push(prev);
+      refreshAfterChange();
+    };
+    div.appendChild(eqBtn);
+    bagEl.appendChild(div);
   });
+
+  if (relActEl) {
+    relActEl.innerHTML = `<h3>${t('activeRelicsTitle')}</h3>`;
+    if (!run.relics.length) relActEl.innerHTML += `<p class="muted">${t('noRelicsEquipped')}</p>`;
+    run.relics.forEach((rid, idx) => {
+      const r = RELICS.find((x) => x.id === rid);
+      if (!r) return;
+      const div = document.createElement('div');
+      div.className = 'gear-slot-card';
+      div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+      const info = document.createElement('span');
+      info.innerHTML = `${r.icon} <strong>${loc(r, 'name')}</strong> <small class="muted">(${loc(r, 'desc')})</small>`;
+      div.appendChild(info);
+      const unBtn = document.createElement('button');
+      unBtn.className = 'btn-small';
+      unBtn.textContent = t('unequipBtn');
+      unBtn.onclick = () => {
+        Audio.playTick();
+        run.relics.splice(idx, 1);
+        run.relicBag.push(rid);
+        refreshAfterChange();
+      };
+      div.appendChild(unBtn);
+      relActEl.appendChild(div);
+    });
+  }
+
+  if (relBagEl) {
+    relBagEl.innerHTML = `<h3>${t('bagRelicsTitle')}</h3>`;
+    if (!run.relicBag.length) relBagEl.innerHTML += `<p class="muted">${t('noRelicsBag')}</p>`;
+    run.relicBag.forEach((rid, idx) => {
+      const r = RELICS.find((x) => x.id === rid);
+      if (!r) return;
+      const div = document.createElement('div');
+      div.className = 'bag-item';
+      div.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;';
+      const info = document.createElement('span');
+      info.innerHTML = `${r.icon} <strong>${loc(r, 'name')}</strong> <small class="muted">(${loc(r, 'desc')})</small>`;
+      div.appendChild(info);
+      const eqBtn = document.createElement('button');
+      eqBtn.className = 'btn-small';
+      eqBtn.textContent = t('equipBtn');
+      eqBtn.onclick = () => {
+        Audio.playTick();
+        run.relicBag.splice(idx, 1);
+        run.relics.push(rid);
+        refreshAfterChange();
+      };
+      div.appendChild(eqBtn);
+      relBagEl.appendChild(div);
+    });
+  }
+
   const derived = getDerivedStats(run);
   setsEl.innerHTML = Object.entries(RELIC_SETS).map(([k, meta]) => `<div class="gear-slot-card" style="border-color:${(derived.setCounts[k] || 0) >= 3 ? 'var(--heal)' : ''}"><strong>${loc(meta, 'name')} [${derived.setCounts[k] || 0}/3]</strong><br><small>${loc(meta, 'bonus')}</small></div>`).join('');
 }

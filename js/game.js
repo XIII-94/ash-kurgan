@@ -71,6 +71,10 @@ async function bootstrap() {
   rerenderClasses();
 
   // Реактивное обновление открытого экрана при смене языка RU/EN
+  window.addEventListener('ashkurgan:statsChanged', () => {
+    if (Combat.active) updateCombatUI(Combat, (idx) => Combat.useSkill(idx));
+  });
+
   onLanguageChange(() => {
     rerenderClasses();
     if (GameState.run) {
