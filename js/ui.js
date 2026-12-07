@@ -59,7 +59,7 @@ export function renderClassSelector(selectedId, onSelect) {
   Object.values(CLASSES).forEach((cls) => {
     const card = document.createElement('div');
     card.className = `class-card ${cls.id === selectedId ? 'selected' : ''}`;
-    card.innerHTML = `<h3>${cls.icon} ${loc(cls, 'name')}</h3><p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:8px;">${loc(cls, 'desc')}</p><small>HP: ${cls.hp} · ${isEn ? 'Atk' : 'Атака'}: ${cls.atk} · ${isEn ? 'Crit' : 'Крит'}: ${Math.round(cls.crit * 100)}%</small>`;
+    card.innerHTML = `<img src="./assets/portraits/${cls.id}.webp" alt="" style="width:72px;height:72px;border-radius:10px;object-fit:cover;border:1px solid var(--panel-border);float:right;margin-left:10px;" onerror="this.style.display='none'" /><h3>${cls.icon} ${loc(cls, 'name')}</h3><p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:8px;">${loc(cls, 'desc')}</p><small>HP: ${cls.hp} · ${isEn ? 'Atk' : 'Атака'}: ${cls.atk} · ${isEn ? 'Crit' : 'Крит'}: ${Math.round(cls.crit * 100)}%</small>`;
     card.onclick = () => { Audio.playTick(); onSelect(cls.id); };
     grid.appendChild(card);
   });
@@ -88,7 +88,7 @@ export function updateTopHUD() {
 export function updateCombatUI(combat, onUseSkill) {
   const run = GameState.run, derived = getDerivedStats(run), cls = CLASSES[run.classId];
   document.getElementById('hero-name').textContent = `${cls.icon} ${loc(cls, 'name')}`;
-  document.getElementById('hero-portrait').innerHTML = buildUnitSVG(cls.icon, '#e5a93c');
+  document.getElementById('hero-portrait').innerHTML = buildUnitPortrait(cls.id, cls.icon, '#e5a93c');
   document.getElementById('hero-portrait').classList.toggle('low-hp', run.hp / derived.maxHp < 0.3);
   document.getElementById('hero-shield-dome').hidden = combat.heroShield <= 0;
 
@@ -124,7 +124,10 @@ export function updateCombatUI(combat, onUseSkill) {
   const en = combat.enemy;
   if (en) {
     document.getElementById('enemy-name').textContent = en.name;
-    document.getElementById('enemy-portrait').innerHTML = buildUnitSVG(en.icon || (en.isBoss ? '👑' : '💀'), en.phase >= 2 ? '#ff3b3b' : '#b55cff');
+    const enemyAsset = en.isBoss
+      ? (run.chapter === 10 ? 'boss_10' : ([2, 5, 6, 7].includes(run.chapter) ? 'boss_caster' : 'boss_warrior'))
+      : (en.kind === 'elite' ? 'enemy_elite' : 'enemy_normal');
+    document.getElementById('enemy-portrait').innerHTML = buildUnitPortrait(enemyAsset, en.icon || (en.isBoss ? '👑' : '💀'), en.phase >= 2 ? '#ff3b3b' : '#b55cff');
     document.getElementById('boss-aura').hidden = !(en.isBoss && en.phase >= 2);
     const pBadge = document.getElementById('enemy-phase-badge');
     if (pBadge) { pBadge.hidden = !en.isBoss; pBadge.textContent = `${t('phaseLabel')} ${en.phase}/3`; }
@@ -158,6 +161,12 @@ function renderStatuses(containerId, st) {
   const el = document.getElementById(containerId); if (!el) return;
   const icons = { burn: '🔥', freeze: '❄️', weaken: '⬇️', vuln: '🎯', poison: '☠️', bleed: '🩸' };
   el.innerHTML = Object.entries(st).filter(([, v]) => v > 0).map(([k, v]) => `<span class="status-chip">${icons[k] || ''} ${v}</span>`).join('');
+}
+
+function buildUnitPortrait(assetKey, glyph, accent) {
+  const svg = buildUnitSVG(glyph, accent);
+  if (!assetKey) return svg;
+  return `<img src="./assets/portraits/${assetKey}.webp" alt="" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.outerHTML=decodeURIComponent('${encodeURIComponent(svg)}')" />`;
 }
 
 function buildUnitSVG(glyph, accent) {

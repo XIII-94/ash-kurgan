@@ -336,6 +336,32 @@ export function openNodeScreen(node, onDone) {
       grid.appendChild(b);
     });
     extraEl.appendChild(grid);
+    if (run.bag.length > 0) {
+      const sellHead = document.createElement('h4');
+      sellHead.style.cssText = 'margin:10px 0 6px;color:var(--accent);';
+      sellHead.textContent = isEn ? 'Sell from Satchel (50% value):' : 'Продать из рюкзака (за 50% цены):';
+      extraEl.appendChild(sellHead);
+      const sellGrid = document.createElement('div');
+      sellGrid.className = 'shop-grid';
+      run.bag.forEach((item, idx) => {
+        const val = Math.max(15, Math.round((item.price || 50) * 0.5));
+        const sb = document.createElement('button');
+        sb.className = 'shop-item';
+        sb.textContent = `${isEn ? 'Sell' : 'Продать'}: ${loc(item, 'name')} (+${val} 🪙)`;
+        sb.onclick = () => {
+          const realIdx = run.bag.indexOf(item);
+          if (realIdx !== -1) {
+            run.bag.splice(realIdx, 1);
+            run.gold += val;
+            sb.remove();
+            descEl.textContent = isEn ? `Remaining: ${run.gold} 🪙.` : `Осталось: ${run.gold} 🪙.`;
+            saveToSlot('auto');
+          }
+        };
+        sellGrid.appendChild(sb);
+      });
+      extraEl.appendChild(sellGrid);
+    }
     addChoice(choicesEl, t('shopContinue'), onDone);
     return;
   }

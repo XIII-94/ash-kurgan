@@ -78,8 +78,9 @@ function simulateSingleRun(classId, strategy, cfg) {
   for (let ch = 1; ch <= 10; ch++) {
     const chData = CHAPTERS[ch - 1];
     const encounters = [
-      { hp: Math.round(82 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(11 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
-      { hp: Math.round(115 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(14 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
+      { hp: Math.round(125 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(13 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
+      { hp: Math.round(135 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(14 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
+      { hp: Math.round(175 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(16 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
       { hp: Math.round(chData.boss.hp * cfg.ehp), atk: Math.round(chData.boss.atk * cfg.edmg), boss: true }
     ];
     for (const enc of encounters) {
@@ -88,18 +89,18 @@ function simulateSingleRun(classId, strategy, cfg) {
       while (hp > 0 && eHp > 0 && bTurn < 45) {
         bTurn++; turns++;
         const cascadeMult = 1 + (Math.random() < 0.35 ? FORMULAS.cascadeStepBonus : 0);
-        const dmgRoll = atk * (1.25 + Math.random() * 0.75) * stratSkill * cascadeMult * (Math.random() < crit ? 1.65 : 1);
+        const dmgRoll = atk * (1.05 + Math.random() * 0.70) * stratSkill * cascadeMult * (Math.random() < crit ? 1.65 : 1);
         eHp -= Math.round(dmgRoll + (classId === 'vedunya' ? 4 + level * 0.8 : 1.5));
 
         const fatigue = bTurn <= FORMULAS.fatigueStartTurn ? 1 : Math.max(FORMULAS.fatigueMin, 1 - (bTurn - FORMULAS.fatigueStartTurn) * FORMULAS.fatigueStep);
-        hp = Math.min(maxHp, hp + (classId === 'vedunya' ? 4.8 : 3.2) * cfg.heal * fatigue * stratSkill);
-        shield = Math.min(maxHp * FORMULAS.shieldCapRatio, shield + (classId === 'vityaz' ? 6.2 : 3.8) * cfg.shd * stratSkill);
+        hp = Math.min(maxHp, hp + (classId === 'vedunya' ? 6.72 : classId === 'sledopyt' ? 5.12 : 4.95) * cfg.heal * fatigue * stratSkill);
+        shield = Math.min(maxHp * FORMULAS.shieldCapRatio, shield + (classId === 'vityaz' ? 7.72 : classId === 'sledopyt' ? 5.92 : 5.55) * cfg.shd * stratSkill);
 
         if (enc.boss && eHp > 0) {
           const r = eHp / enc.hp, np = r <= 0.3 ? 3 : r <= 0.6 ? 2 : 1;
           if (np > phase) { phase = np; eAtk = Math.round(eAtk * 1.12); }
         }
-        if (eHp > 0 && bTurn % 2 === 0) { const blk = Math.min(shield, eAtk); shield -= blk; hp -= (eAtk - blk); }
+        if (eHp > 0 && bTurn % 2 === 0) { const hit = Math.round(eAtk * (0.86 + Math.random() * 0.28)); const blk = Math.min(shield, hit); shield -= blk; hp -= (hit - blk); }
       }
       if (hp <= 0) return { won: false, reachedChapter: ch, clearedChapters, turns, battles, hpPctSum };
       hpPctSum += (hp / maxHp) * 100;

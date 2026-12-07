@@ -46,8 +46,8 @@ class CombatEngine {
     const hpScale = FORMULAS.chapterHpScale(run.chapter) * FORMULAS.enemyHpMult;
     const atkScale = FORMULAS.chapterAtkScale(run.chapter) * FORMULAS.enemyDmgMult;
     const isBoss = kind === 'boss', isElite = kind === 'elite';
-    const baseHp = isBoss ? ch.boss.hp : isElite ? 115 : 82;
-    const baseAtk = isBoss ? ch.boss.atk : isElite ? 14 : 11;
+    const baseHp = isBoss ? ch.boss.hp : isElite ? 175 : 130;
+    const baseAtk = isBoss ? ch.boss.atk : isElite ? 16 : 13;
     const maxHp = Math.round(baseHp * (isBoss ? FORMULAS.enemyHpMult : hpScale));
     const atk = Math.round(baseAtk * (isBoss ? FORMULAS.enemyDmgMult : atkScale));
 
@@ -239,7 +239,13 @@ class CombatEngine {
         const anchor = g.cells[0];
         if (g.cells.length >= 5) specialsToSpawn.push({ r: anchor.r, c: anchor.c, type: g.type, special: g.isCross ? 'rainbow' : 'color' });
         else if (g.isCross) specialsToSpawn.push({ r: anchor.r, c: anchor.c, type: g.type, special: 'bomb' });
-        else if (g.cells.length === 4) specialsToSpawn.push({ r: anchor.r, c: anchor.c, type: g.type, special: 'line' });
+        else if (g.cells.length === 4) {
+          specialsToSpawn.push({ r: anchor.r, c: anchor.c, type: g.type, special: 'line' });
+          if (GameState.run.relics.includes('r_a2')) {
+            const maxM = GameState.run.maxMana + (GameState.run.relics.includes('r_w2') ? 5 : 0);
+            this.heroMana = Math.min(maxM, this.heroMana + 3);
+          }
+        }
       }
 
       [...toClear].forEach((key) => {
@@ -299,6 +305,10 @@ class CombatEngine {
     const derived = getDerivedStats(GameState.run);
     const isCrit = Math.random() < (derived.crit + bonusCrit);
     let dmg = isCrit ? Math.round(rawDmg * 1.65) : rawDmg;
+    const run = GameState.run;
+    if (run.talents.includes('off5') && run.hp / derived.maxHp < 0.4) dmg = Math.round(dmg * 1.25);
+    if (isCrit && run.equipment.weapon?.special === 'critPoison') this.enemy.statuses.poison += 3;
+    if (isCrit && derived.setCounts.fire >= 3) this.enemy.statuses.burn = Math.max(this.enemy.statuses.burn, 2);
     if (this.enemy.statuses.vuln > 0) dmg = Math.round(dmg * 1.2);
     if (!ignoreShield && this.enemy.shield > 0) { const blk = Math.min(this.enemy.shield, dmg); this.enemy.shield -= blk; dmg -= blk; }
     this.enemy.hp = Math.max(0, this.enemy.hp - dmg);
@@ -339,13 +349,14 @@ class CombatEngine {
 
   async _endHeroTurn() {
     const run = GameState.run, derived = getDerivedStats(run), isEn = getLanguage() === 'en';
-    this.turnCount++; this.heroMana = Math.min(run.maxMana, this.heroMana + derived.manaRegen);
-    if (this.enemy.statuses.burn > 0) { this.enemy.hp = Math.max(0, this.enemy.hp - 4); this.enemy.statuses.burn--; }
+    this.turnCount++; this.heroMana = Math.min(run.maxMana, this.heroMana + derived.manaRegen); if (run.equipment.amulet?.special === 'ultBoost') this.ultCharge = Math.min(derived.ultNeed, this.ultCharge + 1);
+    if (this.enemy.statuses.burn > 0) { this.enemy.hp = Math.max(0, this.enemy.hp - (4 + derived.burnBonus)); this.enemy.statuses.burn--; }
     if (this.enemy.statuses.poison > 0) { this.enemy.hp = Math.max(0, this.enemy.hp - this.enemy.statuses.poison); this.enemy.statuses.poison = Math.max(0, this.enemy.statuses.poison - 1); }
     if (this._checkBattleEnd()) return;
 
     if (this.enemy.statuses.freeze > 0) {
       this.enemy.statuses.freeze--;
+      if (derived.freezeDmg > 0) this.enemy.hp = Math.max(0, this.enemy.hp - derived.freezeDmg);
       this._log(isEn ? `${this.enemy.name} is frozen!` : `${this.enemy.name} заморожен!`);
     } else {
       this.enemy.cd--;
@@ -368,7 +379,7 @@ class CombatEngine {
       for (let i = 0; i < 2; i++) { const rr = Math.floor(Math.random() * GRID), cc = Math.floor(Math.random() * GRID); if (this.board[rr][cc]) this.board[rr][cc].cursed = true; }
       this._log(isEn ? `${this.enemy.name} curses runes on the board!` : `${this.enemy.name} проклинает руны на поле!`);
     } else {
-      const blk = Math.min(this.heroShield, dmg); this.heroShield -= blk; const rem = dmg - blk;
+      const derived = getDerivedStats(run); const blk = Math.min(this.heroShield, dmg); this.heroShield -= blk; const rem = dmg - blk; if (blk > 0 && derived.thorns > 0) this.enemy.hp = Math.max(0, this.enemy.hp - derived.thorns);
       run.hp = Math.max(0, run.hp - rem); Audio.playHit(false);
       if (this.callbacks.onHeroHit) this.callbacks.onHeroHit();
       const maxH = getDerivedStats(run).maxHp;
@@ -389,7 +400,7 @@ class CombatEngine {
     if (this.enemy.hp <= 0) {
       this.active = false; clearTimeout(this.autoTimer); Audio.playFatalBlow(); VFX.screenFlash(0.55, 220);
       const xpGain = this.enemy.isBoss ? 55 : this.enemy.kind === 'elite' ? 35 : 22;
-      const goldGain = Math.round((this.enemy.isBoss ? 65 : 28) * (run.talents.includes('uti3') ? 1.25 : 1));
+      const derivedEnd = getDerivedStats(run); const goldGain = Math.round((this.enemy.isBoss ? 65 : 28) * (1 + derivedEnd.goldPct)); if (derivedEnd.postBattleHeal > 0) run.hp = Math.min(derivedEnd.maxHp, run.hp + derivedEnd.postBattleHeal);
       run.xp += xpGain; run.gold += goldGain; run.stats.battlesWon++;
       while (run.xp >= FORMULAS.xpToNext(run.level)) {
         run.xp -= FORMULAS.xpToNext(run.level); run.level++; run.talentPoints++;
