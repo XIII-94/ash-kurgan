@@ -10,6 +10,21 @@
 const INTERSTITIAL_GRACE_MS = 120_000;
 const INTERSTITIAL_COOLDOWN_MS = 90_000;
 const VK_STORAGE_LIMIT = 3900;
+const BRIDGE_TIMEOUT_MS = 1800;
+
+function withTimeout(promise, ms = BRIDGE_TIMEOUT_MS) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('VK Bridge timeout')), ms))
+  ]);
+}
+
+function hasVKLaunchParams() {
+  try {
+    const s = typeof window !== 'undefined' ? window.location?.search || '' : '';
+    return /[?&](vk_app_id|vk_user_id|vk_platform)=/.test(s);
+  } catch (_) { return false; }
+}
 
 class PlatformAdapter {
   constructor() {
@@ -39,15 +54,32 @@ class PlatformAdapter {
       this.mockAds = search.includes('mockAds=1');
     } catch (_) { this.mockAds = false; }
 
-    const bridge = typeof window !== 'undefined' ? window.vkBridge : null;
+    let bridge = typeof window !== 'undefined' ? window.vkBridge : null;
+    if (!bridge && hasVKLaunchParams()) {
+      const deadline = Date.now() + 1500;
+      while (!bridge && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 50));
+        bridge = typeof window !== 'undefined' ? window.vkBridge : null;
+      }
+    }
     if (!bridge || typeof bridge.send !== 'function') {
+      this.isVK = false;
+      return false;
+    }
+
+    // Вне среды ВКонтакте (например, GitHub Pages) не вызываем VKWebAppInit,
+    // иначе postMessage может зависнуть без ответа родительского окна.
+    const inVK = hasVKLaunchParams()
+      || (typeof bridge.isEmbedded === 'function' && bridge.isEmbedded())
+      || (typeof bridge.isWebView === 'function' && bridge.isWebView());
+    if (!inVK && typeof window.vkBridge.isEmbedded === 'function') {
       this.isVK = false;
       return false;
     }
 
     this.bridge = bridge;
     try {
-      await bridge.send('VKWebAppInit');
+      await withTimeout(bridge.send('VKWebAppInit'), BRIDGE_TIMEOUT_MS);
       this.isVK = true;
       if (typeof bridge.subscribe === 'function') {
         bridge.subscribe((ev) => {
@@ -143,7 +175,7 @@ class PlatformAdapter {
     const str = String(value ?? '');
     if (str.length > VK_STORAGE_LIMIT) return false;
     try {
-      await this.bridge.send('VKWebAppStorageSet', { key, value: str });
+      await withTimeout(this.bridge.send('VKWebAppStorageSet', { key, value: str }), BRIDGE_TIMEOUT_MS);
       return true;
     } catch (_) {
       return false;
@@ -154,7 +186,7 @@ class PlatformAdapter {
   async cloudLoad(keys) {
     if (!this.isVK || !this.bridge) return {};
     try {
-      const res = await this.bridge.send('VKWebAppStorageGet', { keys });
+      const res = await withTimeout(this.bridge.send('VKWebAppStorageGet', { keys }), BRIDGE_TIMEOUT_MS);
       const out = {};
       (res?.keys || []).forEach((item) => {
         if (item && item.key && item.value) out[item.key] = item.value;
