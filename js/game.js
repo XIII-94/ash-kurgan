@@ -1,11 +1,11 @@
-import { CHAPTERS, CLASSES, GameState, createRunState, saveToSlot, eraseRunSaves, loadSettings, saveSettings, syncCloudSaves } from './state.js';
+import { CHAPTERS, CLASSES, GameState, createRunState, saveToSlot, loadFromSlot, eraseRunSaves, loadSettings, saveSettings, syncCloudSaves } from './state.js';
 import { Audio } from './audio.js';
 import { VFX } from './vfx.js';
 import { Combat } from './combat.js';
 import { Platform } from './platform.js';
 import { renderMap, openNodeScreen, openPrologueScreen, openChapterScroll, openBossConfrontation, openBossAftermath, openEpilogueScreen } from './map.js';
 import { initBalanceUI } from './balance.js';
-import { initUI, showScreen, renderClassSelector, updateTopHUD, updateCombatUI } from './ui.js';
+import { initUI, showScreen, renderClassSelector, updateTopHUD, updateCombatUI, updateContinueButton } from './ui.js';
 import { t, loc, setLanguage, onLanguageChange, getLanguage } from './i18n.js';
 
 let selectedClass = 'vityaz';
@@ -86,7 +86,21 @@ async function bootstrap() {
   await VFX.init();
   Platform.setBannerVisible(true);
   initBalanceUI();
-  initUI({ onLoadRun: () => goToMap(false) });
+  initUI({
+    onLoadRun: () => {
+      Combat.active = false; clearTimeout(Combat.autoTimer);
+      Audio.init();
+      goToMap(false);
+    },
+    onReturnMenu: () => {
+      Combat.active = false; clearTimeout(Combat.autoTimer);
+      if (GameState.run && !GameState.run.dead) saveToSlot('auto');
+      Audio.setMusicMode('ambient');
+      showScreen('screen-menu');
+      Platform.setBannerVisible(true);
+    }
+  });
+  updateContinueButton();
 
   const rerenderClasses = () => renderClassSelector(selectedClass, (id) => { selectedClass = id; rerenderClasses(); });
   rerenderClasses();
@@ -98,6 +112,7 @@ async function bootstrap() {
 
   onLanguageChange(() => {
     rerenderClasses();
+    updateContinueButton();
     if (GameState.run) {
       updateTopHUD();
       if (Combat.active) updateCombatUI(Combat, (idx) => Combat.useSkill(idx));
@@ -119,6 +134,14 @@ async function bootstrap() {
   document.getElementById('btn-story-recap')?.addEventListener('click', () => {
     if (!GameState.run || Combat.active) return;
     goToMap(true);
+  });
+
+  // Продолжить последний поход из автосейва в один клик
+  document.getElementById('btn-continue-run')?.addEventListener('click', () => {
+    Audio.init();
+    const loaded = loadFromSlot('auto');
+    if (loaded) goToMap(false);
+    else updateContinueButton();
   });
 
   // Старт похода открывает интерактивный 3-шаговый Пролог с Вещим Вороном

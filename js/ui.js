@@ -40,6 +40,8 @@ export function initUI(handlers) {
   document.getElementById('btn-gear')?.addEventListener('click', () => { renderGearModal(); openModal('modal-gear'); });
   document.getElementById('btn-chronicle')?.addEventListener('click', () => { renderChronicleModal(); openModal('modal-chronicle'); });
   document.getElementById('btn-saves')?.addEventListener('click', () => { renderSavesModal(handlers.onLoadRun); openModal('modal-saves'); });
+  document.getElementById('btn-saves-hud')?.addEventListener('click', () => { renderSavesModal(handlers.onLoadRun); openModal('modal-saves'); });
+  document.getElementById('btn-menu-hud')?.addEventListener('click', () => { if (handlers.onReturnMenu) handlers.onReturnMenu(); });
   document.getElementById('btn-settings-hud')?.addEventListener('click', () => openModal('modal-settings'));
   document.getElementById('btn-settings-menu')?.addEventListener('click', () => openModal('modal-settings'));
 }
@@ -50,6 +52,18 @@ export function showScreen(screenId) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
   document.getElementById(screenId)?.classList.add('active');
   const hud = document.getElementById('top-hud'); if (hud) hud.hidden = screenId === 'screen-menu';
+  if (screenId === 'screen-menu') updateContinueButton();
+}
+
+export function updateContinueButton() {
+  const btn = document.getElementById('btn-continue-run');
+  if (!btn) return;
+  const auto = listSaveSlots().find((s) => s.slot === 'auto');
+  if (!auto || auto.empty) { btn.hidden = true; return; }
+  const cls = CLASSES[auto.classId];
+  const clsName = cls ? loc(cls, 'name') : '';
+  btn.hidden = false;
+  btn.textContent = `${t('continueRun')} (${clsName} · ${t('chapterShort')} ${auto.chapter})`;
 }
 
 export function renderClassSelector(selectedId, onSelect) {
