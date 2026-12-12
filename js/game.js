@@ -3,7 +3,7 @@ import { Audio } from './audio.js';
 import { VFX } from './vfx.js';
 import { Combat } from './combat.js';
 import { Platform } from './platform.js';
-import { renderMap, openNodeScreen, openChapterScroll, openBossConfrontation, openEpilogueScreen } from './map.js';
+import { renderMap, openNodeScreen, openPrologueScreen, openChapterScroll, openBossConfrontation, openBossAftermath, openEpilogueScreen } from './map.js';
 import { initBalanceUI } from './balance.js';
 import { initUI, showScreen, renderClassSelector, updateTopHUD, updateCombatUI } from './ui.js';
 import { t, loc, setLanguage, onLanguageChange, getLanguage } from './i18n.js';
@@ -121,13 +121,17 @@ async function bootstrap() {
     goToMap(true);
   });
 
-  // Старт похода открывает Пролог (Свиток Главы I)
+  // Старт похода открывает интерактивный 3-шаговый Пролог с Вещим Вороном
   document.getElementById('btn-start-run')?.addEventListener('click', () => {
     Audio.init();
     GameState.run = createRunState(selectedClass);
     GameState.run.chronicle.push(t('runStarted', { name: loc(CLASSES[selectedClass], 'name') }));
     saveToSlot('auto');
-    goToMap(true);
+    VFX.setBiome(CHAPTERS[0].biome, 1);
+    Audio.setMusicMode('ambient');
+    updateTopHUD();
+    showScreen('screen-node');
+    openPrologueScreen(() => goToMap(false));
   });
 
   const isDevHost = !Platform.isVK || window.location.search.includes('dev=1');
@@ -154,18 +158,20 @@ async function bootstrap() {
       const p = document.getElementById('hero-portrait'); if (!p) return;
       p.classList.add('hit-shake'); setTimeout(() => p.classList.remove('hit-shake'), 280);
     },
-    onVictory: async (wasBoss) => {
+    onVictory: (wasBoss) => {
       const run = GameState.run;
       if (wasBoss) {
-        if (run.chapter >= 10) {
-          Platform.setBannerVisible(true);
-          showScreen('screen-node');
-          openEpilogueScreen(() => showScreen('screen-menu'));
-          return;
-        }
-        run.chapter++; run.map = null; saveToSlot('auto');
-        await Platform.showInterstitial();
-        goToMap(true);
+        showScreen('screen-node');
+        openBossAftermath(async () => {
+          if (run.chapter >= 10) {
+            Platform.setBannerVisible(true);
+            openEpilogueScreen(() => showScreen('screen-menu'));
+            return;
+          }
+          run.chapter++; run.map = null; saveToSlot('auto');
+          await Platform.showInterstitial();
+          goToMap(true);
+        });
         return;
       }
       goToMap(false);

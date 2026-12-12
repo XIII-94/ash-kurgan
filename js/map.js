@@ -10,6 +10,7 @@ import {
 } from './state.js';
 import { Audio } from './audio.js';
 import { Platform } from './platform.js';
+import { RAVEN, PROLOGUE, RAVEN_CHAPTER_NOTES, getRavenKarmaNote, BOSS_NARRATIVE, RAVEN_EPILOGUE } from './narrative.js';
 import { t, loc, getLanguage } from './i18n.js';
 
 const NODE_META = {
@@ -76,11 +77,89 @@ export function generateChapterMap() {
   return { nodes: cols.flat(), currentNodeId: null };
 }
 
-/** Показывает межглавный сюжетный свиток с репликой героя */
+/** Интерактивный 3-шаговый Пролог с личной историей класса и встречей с Вещим Вороном */
+export function openPrologueScreen(onFinish) {
+  const run = GameState.run, cls = CLASSES[run.classId], isEn = getLanguage() === 'en';
+  const iconEl = document.getElementById('node-icon'), kickerEl = document.getElementById('node-kicker');
+  const titleEl = document.getElementById('node-title'), dlgEl = document.getElementById('node-dialogue-box');
+  const descEl = document.getElementById('node-desc'), extraEl = document.getElementById('node-extra'), choicesEl = document.getElementById('node-choices');
+
+  const finish = () => { saveToSlot('auto'); onFinish(); };
+
+  const renderStep1 = () => {
+    const s = PROLOGUE.step1;
+    iconEl.textContent = s.icon;
+    kickerEl.textContent = loc(s, 'kicker');
+    titleEl.textContent = loc(s, 'title');
+    dlgEl.hidden = true;
+    descEl.textContent = loc(s, 'text');
+    extraEl.innerHTML = '';
+    choicesEl.innerHTML = '';
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'btn-primary tilt-btn';
+    nextBtn.textContent = t('prologueNext');
+    nextBtn.onclick = () => { Audio.playTick(); renderStep2(); };
+    choicesEl.appendChild(nextBtn);
+    addChoice(choicesEl, t('prologueSkip'), finish);
+  };
+
+  const renderStep2 = () => {
+    const s = PROLOGUE.step2ByClass[run.classId] || PROLOGUE.step2ByClass.vityaz;
+    iconEl.innerHTML = `<div class="dialogue-header-portrait"><img src="./assets/portraits/${cls.id}.webp" alt="" onerror="this.parentElement.textContent='${s.icon}'" /></div>`;
+    kickerEl.textContent = isEn ? 'Prologue · II / III' : 'Пролог · II / III';
+    titleEl.textContent = loc(s, 'title');
+    dlgEl.hidden = false;
+    dlgEl.innerHTML = `<div class="dialogue-turn hero-line"><strong>${loc(s, 'speaker')}</strong>${loc(s, 'quote')}</div>`;
+    descEl.textContent = loc(s, 'text');
+    extraEl.innerHTML = '';
+    choicesEl.innerHTML = '';
+    const nextBtn = document.createElement('button');
+    nextBtn.className = 'btn-primary tilt-btn';
+    nextBtn.textContent = t('prologueNext');
+    nextBtn.onclick = () => { Audio.playTick(); renderStep3(); };
+    choicesEl.appendChild(nextBtn);
+    addChoice(choicesEl, t('prologueSkip'), finish);
+  };
+
+  const renderStep3 = () => {
+    const s = PROLOGUE.step3;
+    iconEl.textContent = s.icon;
+    kickerEl.textContent = loc(s, 'kicker');
+    titleEl.textContent = loc(s, 'title');
+    dlgEl.hidden = false;
+    dlgEl.innerHTML = `<div class="dialogue-turn"><strong>${RAVEN.icon} ${loc(RAVEN, 'name')}</strong>${loc(s, 'ravenLine')}</div>`;
+    descEl.textContent = loc(s, 'desc');
+    extraEl.innerHTML = '';
+    choicesEl.innerHTML = '';
+    s.choices.forEach((ch) => {
+      const btn = document.createElement('button');
+      btn.className = 'btn-secondary tilt-btn';
+      const tag = isEn ? ch.tagEn : ch.tag;
+      const label = loc(ch, 'text');
+      btn.innerHTML = `<span class="choice-tag ${ch.cls}">${tag}</span>${label}`;
+      btn.onclick = () => {
+        Audio.playTick();
+        if (ch.align) run.align += ch.align;
+        if (ch.maxHp) { run.maxHp += ch.maxHp; run.hp += ch.maxHp; }
+        if (ch.campShield) run.campBonusShield = (run.campBonusShield || 0) + ch.campShield;
+        if (ch.gold) run.gold += ch.gold;
+        if (ch.atk) run.atk += ch.atk;
+        run.flags.prologueVow = ch.id;
+        run.chronicle.push(isEn ? `Oath to the Prophetic Raven: ${label}` : `Клятва Вещему Ворону: ${label}`);
+        finish();
+      };
+      choicesEl.appendChild(btn);
+    });
+  };
+
+  renderStep1();
+}
+
+/** Показывает межглавный сюжетный свиток с репликой Вещего Ворона */
 export function openChapterScroll(onContinue) {
   const run = GameState.run;
   const ch = CHAPTERS[run.chapter - 1] || CHAPTERS[0];
-  const cls = CLASSES[run.classId];
+  const isEn = getLanguage() === 'en';
 
   const iconEl = document.getElementById('node-icon');
   const kickerEl = document.getElementById('node-kicker');
@@ -93,8 +172,10 @@ export function openChapterScroll(onContinue) {
   iconEl.textContent = '📜';
   kickerEl.textContent = `${t('chapterScrollKicker')} · ${run.chapter} / 10`;
   titleEl.textContent = loc(ch, 'name');
+  const ravenNote = RAVEN_CHAPTER_NOTES[run.chapter]?.[isEn ? 'en' : 'ru'] || '';
+  const karmaNote = getRavenKarmaNote(run.align, isEn);
   dlgEl.hidden = false;
-  dlgEl.innerHTML = `<div class="dialogue-turn hero-line"><strong>${loc(cls, 'name')}</strong>${loc(cls, 'quote')}</div>`;
+  dlgEl.innerHTML = `<div class="dialogue-turn"><strong>${RAVEN.icon} ${loc(RAVEN, 'name')}</strong>${ravenNote}${karmaNote ? `<div style="margin-top:6px;opacity:0.88;font-style:italic;">${karmaNote}</div>` : ''}</div>`;
   descEl.textContent = loc(ch, 'story');
   extraEl.innerHTML = '';
   choicesEl.innerHTML = '';
@@ -102,6 +183,33 @@ export function openChapterScroll(onContinue) {
   const btn = document.createElement('button');
   btn.className = 'btn-primary tilt-btn';
   btn.textContent = t('continueJourney');
+  btn.onclick = () => { Audio.playTick(); onContinue(); };
+  choicesEl.appendChild(btn);
+}
+
+/** Сцена после победы над боссом главы: последние слова и реакция Вещего Ворона */
+export function openBossAftermath(onContinue) {
+  const run = GameState.run, ch = CHAPTERS[run.chapter - 1] || CHAPTERS[0], isEn = getLanguage() === 'en';
+  const narr = BOSS_NARRATIVE[run.chapter] || BOSS_NARRATIVE[1];
+  const bossPortMap = { 1:'boss_warrior',2:'boss_2',3:'enemy_elite',4:'boss_4',5:'boss_caster',6:'boss_6',7:'boss_7',8:'boss_8',9:'boss_9',10:'boss_10' };
+  const bPort = bossPortMap[run.chapter] || 'boss_warrior';
+
+  document.getElementById('node-icon').innerHTML = `<div class="dialogue-header-portrait"><img src="./assets/portraits/${bPort}.webp" alt="" style="filter:grayscale(0.6) brightness(0.85);" onerror="this.parentElement.textContent='💀'" /></div>`;
+  document.getElementById('node-kicker').textContent = t('bossAftermathKicker');
+  document.getElementById('node-title').textContent = isEn ? `${loc(ch.boss, 'name')} — Vanquished` : `${loc(ch.boss, 'name')} — Повержен`;
+  const dlgEl = document.getElementById('node-dialogue-box');
+  dlgEl.hidden = false;
+  dlgEl.innerHTML = `
+    <div class="dialogue-turn boss-line"><strong>${loc(ch.boss, 'name')}</strong>${loc(narr, 'bossLastWords')}</div>
+    <div class="dialogue-turn"><strong>${RAVEN.icon} ${loc(RAVEN, 'name')}</strong>${loc(narr, 'ravenAftermath')}</div>
+  `;
+  document.getElementById('node-desc').textContent = '';
+  document.getElementById('node-extra').innerHTML = '';
+  const choicesEl = document.getElementById('node-choices');
+  choicesEl.innerHTML = '';
+  const btn = document.createElement('button');
+  btn.className = 'btn-primary tilt-btn';
+  btn.textContent = run.chapter >= 10 ? t('toEpilogue') : t('toNextChapter');
   btn.onclick = () => { Audio.playTick(); onContinue(); };
   choicesEl.appendChild(btn);
 }
@@ -122,9 +230,11 @@ export function openBossConfrontation(onStartFight) {
   document.getElementById('node-title').textContent = bossName;
   const dlgEl = document.getElementById('node-dialogue-box');
   dlgEl.hidden = false;
+  const bossNarr = BOSS_NARRATIVE[run.chapter];
+  const heroLine = bossNarr ? loc(bossNarr, 'heroReply') : loc(cls, 'quote');
   dlgEl.innerHTML = `
     <div class="dialogue-turn boss-line"><strong>${bossName}</strong>${bossLine}</div>
-    <div class="dialogue-turn hero-line"><strong>${loc(cls, 'name')}</strong>${loc(cls, 'quote')}</div>
+    <div class="dialogue-turn hero-line"><strong>${loc(cls, 'name')}</strong>${heroLine}</div>
   `;
   document.getElementById('node-desc').textContent = isEn
     ? 'Choose your opening stance before clashing blades:'
@@ -169,8 +279,12 @@ export function openEpilogueScreen(onReturnMenu) {
     endingBody = isEn ? 'Walking the razor’s edge between mercy and ruthlessness, you sealed the breach and returned as a legend.' : 'Пройдя по лезвию между милосердием и суровостью, вы запечатали разлом и вернулись домой легендой.';
   }
 
+  const endKey = run.align >= 20 ? 'light' : run.align <= -20 ? 'dark' : 'balance';
+  const ravenFarewell = RAVEN_EPILOGUE[endKey][isEn ? 'en' : 'ru'];
   iconEl.textContent = '👑'; kickerEl.textContent = t('epilogueKicker'); titleEl.textContent = endingTitle;
-  dlgEl.hidden = false; dlgEl.innerHTML = `<div class="dialogue-turn">${endingQuote}</div>`; descEl.textContent = endingBody;
+  dlgEl.hidden = false;
+  dlgEl.innerHTML = `<div class="dialogue-turn">${endingQuote}</div><div class="dialogue-turn"><strong>${RAVEN.icon} ${loc(RAVEN, 'name')}</strong>${ravenFarewell}</div>`;
+  descEl.textContent = endingBody;
 
   const flagNotes = [
     ['spared_spirit', isEn ? '• The Old Smith’s ghost still tends the eternal forge.' : '• Дух Старого Кузнеца по-прежнему хранит негасимый горн.', isEn ? '• The ruined smithy lies cold and silent.' : '• Разрушенная кузница остыла навсегда.'],

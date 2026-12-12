@@ -105,8 +105,13 @@ export const DICT = {
     treasureTitle: 'Забытый Тайник',
     treasureDesc: 'За обрушенной кладкой скрыт окованный железом ларь. Замок тронут ржавчиной и тёмной печатью.',
     bossConfrontKicker: 'Перед схваткой',
+    bossAftermathKicker: 'После схватки',
     storyEncounterKicker: 'Сюжетная встреча',
-    beginBossFight: 'Вступить в бой ⚔️'
+    beginBossFight: 'Вступить в бой ⚔️',
+    prologueNext: 'Далее →',
+    prologueSkip: 'Пропустить пролог',
+    toNextChapter: 'К следующей главе →',
+    toEpilogue: 'К развязке 👑'
   },
   en: {
     gameTitle: 'Chronicles of the Ash Kurgan',
@@ -211,8 +216,13 @@ export const DICT = {
     treasureTitle: 'Forgotten Cache',
     treasureDesc: 'Behind collapsed masonry lies an iron-bound chest sealed with rust and a faint dark ward.',
     bossConfrontKicker: 'Before the Battle',
+    bossAftermathKicker: 'Aftermath',
     storyEncounterKicker: 'Story Encounter',
-    beginBossFight: 'Enter Battle ⚔️'
+    beginBossFight: 'Enter Battle ⚔️',
+    prologueNext: 'Continue →',
+    prologueSkip: 'Skip Prologue',
+    toNextChapter: 'To Next Chapter →',
+    toEpilogue: 'To Epilogue 👑'
   }
 };
 
