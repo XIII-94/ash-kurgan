@@ -4,6 +4,8 @@
  * 3 ветки талантов, экипировка, 20 реликвий с сетами и 25 уникальных событий.
  */
 
+import { Platform } from './platform.js';
+
 export const FORMULAS = {
   enemyDmgMult: 1.0,
   enemyHpMult: 1.0,
@@ -457,12 +459,14 @@ const LEGACY_KEYS = ['ash_kurgan_v4_slot_auto', 'ash_kurgan_v31_save'];
 export function createRunState(classId = 'vityaz') {
   const cls = CLASSES[classId] || CLASSES.vityaz;
   return {
-    version: 4.5, classId: cls.id, chapter: 1, level: 1, xp: 0,
+    version: 4.6, runId: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    classId: cls.id, chapter: 1, level: 1, xp: 0,
     talentPoints: 1, talents: [], gold: 40, align: 0,
     hp: cls.hp, maxHp: cls.hp, atk: cls.atk, crit: cls.crit, maxMana: cls.maxMana,
     relics: [], relicBag: [], equipment: { weapon: null, armor: null, amulet: null },
-    bag: [], flags: {}, seenEvents: [], seenStories: [], chronicle: [`Начат поход за класс «${cls.name}».`],
-    map: null, stats: { battlesWon: 0, bossesDefeated: 0 }
+    bag: [], flags: {}, seenEvents: [], seenStories: [], chronicle: [],
+    map: null, stats: { battlesWon: 0, bossesDefeated: 0 },
+    revivedChapter: 0, campBonusShield: 0
   };
 }
 
@@ -471,9 +475,78 @@ export const GameState = {
   settings: { quality: 'high', musicVol: 0.5, sfxVol: 0.7, colorblind: 'off', fontSize: 'm', lang: 'ru' }
 };
 
+function serializeForCloud(payload) {
+  const copy = { savedAt: payload.savedAt, run: { ...payload.run } };
+  if (Array.isArray(copy.run.chronicle) && copy.run.chronicle.length > 10) {
+    copy.run.chronicle = copy.run.chronicle.slice(-10);
+  }
+  let str = JSON.stringify(copy);
+  if (str.length > 3850) {
+    copy.run.chronicle = [];
+    copy.run.map = null;
+    str = JSON.stringify(copy);
+  }
+  return str;
+}
+
 export function saveToSlot(slot = 'auto') {
-  if (!GameState.run) return;
-  try { localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify({ savedAt: Date.now(), run: GameState.run })); } catch (_) {}
+  if (!GameState.run || GameState.run.dead) return;
+  const payload = { savedAt: Date.now(), run: GameState.run };
+  try { localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify(payload)); } catch (_) {}
+  Platform.cloudSave(SAVE_PREFIX + slot, serializeForCloud(payload));
+}
+
+/** Permadeath: стирает все слоты, принадлежащие павшему герою (по runId) */
+export function eraseRunSaves(run = GameState.run) {
+  if (!run) return;
+  run.dead = true;
+  ['auto', 1, 2, 3].forEach((slot) => {
+    try {
+      const raw = localStorage.getItem(SAVE_PREFIX + slot);
+      if (!raw) return;
+      const saved = JSON.parse(raw).run;
+      if (slot === 'auto' || (run.runId && saved?.runId === run.runId)) {
+        localStorage.removeItem(SAVE_PREFIX + slot);
+        Platform.cloudSave(SAVE_PREFIX + slot, '');
+      }
+    } catch (_) { /* повреждённый слот не трогаем */ }
+  });
+}
+
+const SETTINGS_KEY = 'ash_kurgan_settings';
+export function saveSettings() {
+  const str = JSON.stringify(GameState.settings);
+  try { localStorage.setItem(SETTINGS_KEY, str); } catch (_) {}
+  Platform.cloudSave(SETTINGS_KEY, str);
+}
+export function loadSettings() {
+  try { Object.assign(GameState.settings, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch (_) {}
+  return GameState.settings;
+}
+
+/** Синхронизирует локальные слоты с VK Cloud Storage при старте игры */
+export async function syncCloudSaves() {
+  const slotKeys = ['auto', 1, 2, 3].map((s) => SAVE_PREFIX + s);
+  const cloud = await Platform.cloudLoad([...slotKeys, SETTINGS_KEY]);
+  if (cloud[SETTINGS_KEY]) {
+    try {
+      const parsed = JSON.parse(cloud[SETTINGS_KEY]);
+      Object.assign(GameState.settings, parsed);
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(GameState.settings));
+    } catch (_) {}
+  }
+  slotKeys.forEach((key) => {
+    if (!cloud[key]) return;
+    try {
+      const cloudObj = JSON.parse(cloud[key]);
+      if (!cloudObj?.run || cloudObj.run.dead) return;
+      const localRaw = localStorage.getItem(key);
+      const localAt = localRaw ? (JSON.parse(localRaw)?.savedAt || 0) : 0;
+      if ((cloudObj.savedAt || 0) > localAt) {
+        localStorage.setItem(key, cloud[key]);
+      }
+    } catch (_) {}
+  });
 }
 
 export function loadFromSlot(slot = 'auto') {
@@ -499,6 +572,8 @@ export function loadFromSlot(slot = 'auto') {
     }
     if (!raw) return null;
     GameState.run = JSON.parse(raw).run;
+    if (!GameState.run || GameState.run.dead) { GameState.run = null; return null; }
+    if (!GameState.run.runId) GameState.run.runId = `legacy-${Date.now().toString(36)}`;
     if (!Array.isArray(GameState.run.relicBag)) GameState.run.relicBag = [];
     if (!Array.isArray(GameState.run.seenEvents)) GameState.run.seenEvents = [];
     if (!Array.isArray(GameState.run.seenStories)) GameState.run.seenStories = [];
@@ -555,6 +630,10 @@ export function getDerivedStats(run) {
   let thorns = run.talents.includes('def3') ? 4 : 0;
   let burnBonus = 0, freezeDmg = 0, postBattleHeal = 0, goldPct = run.talents.includes('uti3') ? 0.25 : 0;
   let cascadeBonus = run.talents.includes('off3') ? 0.06 : 0;
+  let specPct = run.talents.includes('uti6') ? 0.25 : 0;
+  let maxMana = run.maxMana;
+  if (run.relics.includes('r_f3')) specPct += 0.15;
+  if (run.relics.includes('r_w2')) maxMana += 5;
   if (run.equipment.armor?.special === 'thorns') thorns += 3;
   if (run.equipment.amulet?.special === 'healBoost') healPct += 0.15;
 
@@ -583,7 +662,7 @@ export function getDerivedStats(run) {
   return {
     maxHp, atk, crit: Math.min(0.85, crit), shieldPct, healPct, poisonPct, manaRegen,
     startShield, ultNeed: Math.max(5, ultNeed), shieldCap, setCounts,
-    thorns, burnBonus, freezeDmg, postBattleHeal, goldPct, cascadeBonus
+    thorns, burnBonus, freezeDmg, postBattleHeal, goldPct, cascadeBonus, specPct, maxMana
   };
 }
 

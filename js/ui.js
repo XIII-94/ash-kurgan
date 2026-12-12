@@ -1,6 +1,6 @@
 import {
   CLASSES, TALENT_TREES, RELICS, RELIC_SETS, FORMULAS,
-  GameState, getDerivedStats, listSaveSlots, saveToSlot, loadFromSlot
+  GameState, getDerivedStats, listSaveSlots, saveToSlot, loadFromSlot, saveSettings
 } from './state.js';
 import { Audio } from './audio.js';
 import { VFX } from './vfx.js';
@@ -29,12 +29,12 @@ export function initUI(handlers) {
 
   const setQ = document.getElementById('set-quality'), setM = document.getElementById('set-music'), setS = document.getElementById('set-sfx');
   const setCb = document.getElementById('set-cb'), setF = document.getElementById('set-font'), setL = document.getElementById('set-lang');
-  setQ?.addEventListener('change', () => { GameState.settings.quality = setQ.value; VFX.resize(); });
-  setM?.addEventListener('input', () => { GameState.settings.musicVol = Number(setM.value) / 100; document.getElementById('val-music').textContent = `${setM.value}%`; Audio.applyVolumes(); });
-  setS?.addEventListener('input', () => { GameState.settings.sfxVol = Number(setS.value) / 100; document.getElementById('val-sfx').textContent = `${setS.value}%`; Audio.applyVolumes(); });
-  setCb?.addEventListener('change', () => { GameState.settings.colorblind = setCb.value; document.documentElement.setAttribute('data-cb', setCb.value); });
-  setF?.addEventListener('change', () => { GameState.settings.fontSize = setF.value; document.documentElement.setAttribute('data-font', setF.value); });
-  setL?.addEventListener('change', () => { GameState.settings.lang = setL.value; setLanguage(setL.value); });
+  setQ?.addEventListener('change', () => { GameState.settings.quality = setQ.value; saveSettings(); VFX.resize(); });
+  setM?.addEventListener('input', () => { GameState.settings.musicVol = Number(setM.value) / 100; document.getElementById('val-music').textContent = `${setM.value}%`; saveSettings(); Audio.applyVolumes(); });
+  setS?.addEventListener('input', () => { GameState.settings.sfxVol = Number(setS.value) / 100; document.getElementById('val-sfx').textContent = `${setS.value}%`; saveSettings(); Audio.applyVolumes(); });
+  setCb?.addEventListener('change', () => { GameState.settings.colorblind = setCb.value; document.documentElement.setAttribute('data-cb', setCb.value); saveSettings(); });
+  setF?.addEventListener('change', () => { GameState.settings.fontSize = setF.value; document.documentElement.setAttribute('data-font', setF.value); saveSettings(); });
+  setL?.addEventListener('change', () => { GameState.settings.lang = setL.value; saveSettings(); setLanguage(setL.value); });
 
   document.getElementById('btn-talents')?.addEventListener('click', () => { renderTalentsModal(); openModal('modal-talents'); });
   document.getElementById('btn-gear')?.addEventListener('click', () => { renderGearModal(); openModal('modal-gear'); });
@@ -94,7 +94,8 @@ export function updateCombatUI(combat, onUseSkill) {
 
   setBar('hero-hp', run.hp, derived.maxHp, `${run.hp} / ${derived.maxHp}`, true);
   setBar('hero-shield', combat.heroShield, Math.round(derived.maxHp * derived.shieldCap), `${t('shieldLabel')}: ${combat.heroShield}`);
-  setBar('hero-mana', combat.heroMana, run.maxMana, `${t('manaLabel')}: ${combat.heroMana} / ${run.maxMana}`);
+  const maxManaD = derived.maxMana;
+  setBar('hero-mana', combat.heroMana, maxManaD, `${t('manaLabel')}: ${combat.heroMana} / ${maxManaD}`);
   const xpNeed = FORMULAS.xpToNext(run.level);
   setBar('hero-xp', run.xp, xpNeed, `XP: ${run.xp} / ${xpNeed}`);
 
@@ -116,7 +117,7 @@ export function updateCombatUI(combat, onUseSkill) {
     cls.skills.forEach((sk, idx) => {
       const unlocked = run.level >= sk.unlockLvl;
       const b = document.createElement('button'); b.className = 'skill-btn tilt-btn'; b.disabled = !unlocked || combat.heroMana < sk.mana;
-      b.innerHTML = `<strong>${unlocked ? '' : '🔒 '}${loc(sk, 'name')}</strong><small>${unlocked ? t('manaCost', { n: sk.mana }) : t('unlockLvl', { n: sk.unlockLvl })}</small>`;
+      b.innerHTML = `<strong>${loc(sk, 'name')}</strong><small>${unlocked ? t('manaCost', { n: sk.mana }) : t('unlockLvl', { n: sk.unlockLvl })}</small>`;
       attachTooltip(b, loc(sk, 'name'), loc(sk, 'desc')); b.onclick = () => onUseSkill(idx); skillsBar.appendChild(b);
     });
   }
@@ -139,16 +140,12 @@ export function updateCombatUI(combat, onUseSkill) {
     setBar('enemy-shield', en.shield, Math.max(20, en.shield), `${t('shieldLabel')}: ${en.shield}`);
 
     const intentBox = document.getElementById('enemy-intent');
-    const effAtk = en.statuses.weaken > 0 ? Math.round(en.atk * 0.75) : en.atk;
-    const toHp = Math.max(0, effAtk - combat.heroShield);
-    const atkLabel = combat.heroShield > 0
-      ? `${t('intentAtk')} ${effAtk} → ${toHp > 0 ? `${toHp} HP` : (getLanguage() === 'en' ? 'Block' : 'Блок')}`
-      : `${t('intentAtk')} (${effAtk})`;
-
     const intentMap = {
-      attack: { cls: 'atk', icon: '⚔️', title: atkLabel },
+      attack: { cls: 'atk', icon: '⚔️', title: `${t('intentAtk')} (${en.atk})` },
       shield: { cls: 'def', icon: '🛡️', title: t('intentShield') },
-      curse:  { cls: 'debuff', icon: '💀', title: t('intentCurse') }
+      curse:  { cls: 'debuff', icon: '💀', title: t('intentCurse') },
+      heavy:  { cls: 'atk', icon: '💢', title: `${t('intentHeavy')} (${Math.round(en.atk * 1.6)})` },
+      debuff: { cls: 'debuff', icon: { burn: '🔥', weaken: '⬇️', bleed: '🩸', freeze: '❄️', vuln: '🎯' }[en.debuff] || '🌀', title: `${t('intentDebuff')} (${Math.round(en.atk * 0.5)})` }
     }[en.intent] || { cls: 'atk', icon: '⚔️', title: t('intentAtk') };
     intentBox.className = `intent-box ${intentMap.cls}`;
     document.getElementById('intent-icon').textContent = intentMap.icon;
@@ -157,31 +154,7 @@ export function updateCombatUI(combat, onUseSkill) {
     renderStatuses('enemy-statuses', en.statuses);
   }
   renderStatuses('hero-statuses', combat.heroStatuses);
-  renderRuneSynergyChips(run);
   updateTopHUD();
-}
-
-function renderRuneSynergyChips(run) {
-  const host = document.getElementById('hero-statuses');
-  if (!host || !run) return;
-  const relics = run.relics || [];
-  const isEn = getLanguage() === 'en';
-  const tags = [];
-  if (relics.some((id) => ['r_f1', 'r_f2', 'r_f3', 'r_f4', 'r_f5'].includes(id))) {
-    tags.push(isEn ? '🔥 3+ Red/Sun: Burn' : '🔥 3+ Алых/Солнц: Ожог');
-  }
-  if (relics.some((id) => ['r_w1', 'r_w2', 'r_w3', 'r_w4', 'r_w5'].includes(id))) {
-    tags.push(isEn ? '💧 4+ Blue: +Mana' : '💧 4+ Лазурных: +Мана');
-  }
-  if (relics.some((id) => ['r_e1', 'r_e2', 'r_e3', 'r_e4', 'r_e5'].includes(id))) {
-    tags.push(isEn ? '🛡️ 4+ Green/Amber: +Shield' : '🛡️ 4+ Зелён./Янтарн.: +Щит');
-  }
-  if (relics.some((id) => ['r_a1', 'r_a2', 'r_a3', 'r_a4', 'r_a5'].includes(id))) {
-    tags.push(isEn ? '☠️ 4+ Violet: +Poison/Vuln' : '☠️ 4+ Фиолет.: +Яд/Уязв.');
-  }
-  if (tags.length) {
-    host.innerHTML += tags.map((tStr) => `<span class="status-chip synergy-chip">${tStr}</span>`).join('');
-  }
 }
 
 function setBar(prefix, val, max, text, hasTrail = false) {
@@ -194,7 +167,10 @@ function setBar(prefix, val, max, text, hasTrail = false) {
 function renderStatuses(containerId, st) {
   const el = document.getElementById(containerId); if (!el) return;
   const icons = { burn: '🔥', freeze: '❄️', weaken: '⬇️', vuln: '🎯', poison: '☠️', bleed: '🩸' };
-  el.innerHTML = Object.entries(st).filter(([, v]) => v > 0).map(([k, v]) => `<span class="status-chip">${icons[k] || ''} ${v}</span>`).join('');
+  const tips = getLanguage() === 'en'
+    ? { burn: 'Burn: damage each turn', freeze: 'Frozen / Frostbite: skips turn (enemy) or halves mana gain (hero)', weaken: 'Weaken: -25% damage dealt', vuln: 'Vulnerable: +20% damage taken', poison: 'Poison: damage each turn, decays by 1', bleed: 'Bleed: 2× stacks damage each turn' }
+    : { burn: 'Ожог: урон каждый ход', freeze: 'Заморозка / Обморожение: пропуск хода (враг) или вдвое меньше маны (герой)', weaken: 'Ослабление: -25% наносимого урона', vuln: 'Уязвимость: +20% получаемого урона', poison: 'Яд: урон каждый ход, слабеет на 1', bleed: 'Кровотечение: урон 2× стаков каждый ход' };
+  el.innerHTML = Object.entries(st).filter(([, v]) => v > 0).map(([k, v]) => `<span class="status-chip" title="${tips[k] || k}">${icons[k] || ''} ${v}</span>`).join('');
 }
 
 function buildUnitPortrait(assetKey, glyph, accent) {

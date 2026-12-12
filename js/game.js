@@ -1,23 +1,24 @@
-import { CHAPTERS, GameState, createRunState, saveToSlot } from './state.js';
+import { CHAPTERS, CLASSES, GameState, createRunState, saveToSlot, eraseRunSaves, loadSettings, saveSettings, syncCloudSaves } from './state.js';
 import { Audio } from './audio.js';
 import { VFX } from './vfx.js';
 import { Combat } from './combat.js';
+import { Platform } from './platform.js';
 import { renderMap, openNodeScreen, openChapterScroll, openBossConfrontation, openEpilogueScreen } from './map.js';
 import { initBalanceUI } from './balance.js';
 import { initUI, showScreen, renderClassSelector, updateTopHUD, updateCombatUI } from './ui.js';
-import { t, setLanguage, onLanguageChange, getLanguage } from './i18n.js';
+import { t, loc, setLanguage, onLanguageChange, getLanguage } from './i18n.js';
 
 let selectedClass = 'vityaz';
 
 window.addEventListener('error', (ev) => {
   console.error('[AshKurgan Error]', ev.message);
   const b = document.getElementById('error-banner');
-  if (b) { b.hidden = false; b.textContent = `Ошибка: ${ev.message}`; }
+  if (b) { b.hidden = false; b.textContent = `${t('errorPrefix')}: ${ev.message}`; }
 });
 
 async function runLoader() {
   const bar = document.getElementById('loading-bar'), pct = document.getElementById('loading-pct'), bio = document.getElementById('loading-biome');
-  const titles = ['Пробуждение Пепельного Бора...', 'Загрузка рун и шейдеров...', 'Настройка гуслей и колоколов...'];
+  const titles = [t('loading1'), t('loading2'), t('loading3')];
   for (let i = 1; i <= 3; i++) {
     if (bio) bio.textContent = titles[i - 1];
     if (bar) bar.style.width = `${i * 33}%`;
@@ -43,15 +44,18 @@ function goToMap(withIntroScroll = false) {
   }
 
   showScreen('screen-map');
+  Platform.setBannerVisible(true);
   renderMap((node) => {
     if (node.type === 'boss') {
       showScreen('screen-node');
       openBossConfrontation((preBuff) => {
+        Platform.setBannerVisible(false);
         showScreen('screen-combat');
         VFX.resize();
         Combat.startBattle('boss', preBuff);
       });
     } else if (node.type === 'combat' || node.type === 'elite') {
+      Platform.setBannerVisible(false);
       showScreen('screen-combat');
       VFX.resize();
       Combat.startBattle(node.type === 'combat' ? 'normal' : 'elite');
@@ -62,8 +66,25 @@ function goToMap(withIntroScroll = false) {
   });
 }
 
+/** Применяет сохранённые настройки к DOM и контролам формы */
+function applySavedSettings() {
+  const s = loadSettings(), root = document.documentElement;
+  root.setAttribute('data-cb', s.colorblind); root.setAttribute('data-font', s.fontSize);
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setVal('set-quality', s.quality); setVal('set-cb', s.colorblind); setVal('set-font', s.fontSize); setVal('set-lang', s.lang);
+  setVal('set-music', Math.round(s.musicVol * 100)); setVal('set-sfx', Math.round(s.sfxVol * 100));
+  const vm = document.getElementById('val-music'), vs = document.getElementById('val-sfx');
+  if (vm) vm.textContent = `${Math.round(s.musicVol * 100)}%`; if (vs) vs.textContent = `${Math.round(s.sfxVol * 100)}%`;
+  if (s.lang !== getLanguage()) setLanguage(s.lang);
+}
+
 async function bootstrap() {
+  Platform.setMuteHandler((muted) => Audio.setAdMuted(muted));
+  await Platform.init();
+  await syncCloudSaves();
+  applySavedSettings();
   await VFX.init();
+  Platform.setBannerVisible(true);
   initBalanceUI();
   initUI({ onLoadRun: () => goToMap(false) });
 
@@ -88,6 +109,7 @@ async function bootstrap() {
   document.getElementById('btn-lang-quick')?.addEventListener('click', () => {
     const next = getLanguage() === 'ru' ? 'en' : 'ru';
     GameState.settings.lang = next;
+    saveSettings();
     const sel = document.getElementById('set-lang');
     if (sel) sel.value = next;
     setLanguage(next);
@@ -103,11 +125,13 @@ async function bootstrap() {
   document.getElementById('btn-start-run')?.addEventListener('click', () => {
     Audio.init();
     GameState.run = createRunState(selectedClass);
+    GameState.run.chronicle.push(t('runStarted', { name: loc(CLASSES[selectedClass], 'name') }));
     saveToSlot('auto');
     goToMap(true);
   });
 
-  const toggleBal = () => { const m = document.getElementById('modal-balance'); if (m) m.hidden = !m.hidden; };
+  const isDevHost = !Platform.isVK || window.location.search.includes('dev=1');
+  const toggleBal = () => { if (!isDevHost) return; const m = document.getElementById('modal-balance'); if (m) m.hidden = !m.hidden; };
   document.getElementById('btn-balance-menu')?.addEventListener('click', toggleBal);
   document.getElementById('btn-balance-hud')?.addEventListener('click', toggleBal);
   window.addEventListener('keydown', (e) => {
@@ -117,62 +141,86 @@ async function bootstrap() {
   document.getElementById('btn-autobattle')?.addEventListener('click', () => Combat.toggleAutoBattle());
   document.getElementById('btn-autospeed')?.addEventListener('click', () => Combat.cycleAutoSpeed());
   document.getElementById('btn-ultimate')?.addEventListener('click', () => Combat.useUltimate());
-  document.getElementById('btn-tutorial')?.addEventListener('click', () => showInfoModal(t('helpTitle'), t('cursedWarn')));
+  document.getElementById('btn-tutorial')?.addEventListener('click', () => showInfoModal(t('helpTitle'), t('helpBody')));
 
   Combat.setCallbacks({
     onUpdateUI: (c) => updateCombatUI(c, (idx) => Combat.useSkill(idx)),
     onEnemyHit: (isCrit) => {
       const p = document.getElementById('enemy-portrait'); if (!p) return;
-      p.classList.add('hit-shake', isCrit ? 'crit-flash' : 'hit-flash');
-      setTimeout(() => p.classList.remove('hit-shake', 'crit-flash', 'hit-flash'), 280);
+      p.classList.add('hit-shake'); if (isCrit) p.classList.add('crit-flash');
+      setTimeout(() => p.classList.remove('hit-shake', 'crit-flash'), 280);
     },
     onHeroHit: () => {
       const p = document.getElementById('hero-portrait'); if (!p) return;
-      p.classList.add('hit-shake', 'hit-flash');
-      setTimeout(() => p.classList.remove('hit-shake', 'hit-flash'), 280);
+      p.classList.add('hit-shake'); setTimeout(() => p.classList.remove('hit-shake'), 280);
     },
-    onVictory: (summary) => {
-      const run = GameState.run, isEn = getLanguage() === 'en';
-      const lines = [
-        `${isEn ? 'Defeated' : 'Повержен'}: ${summary.enemyName}`,
-        `+${summary.xpGain} XP  ·  +${summary.goldGain} 🪙`
-      ];
-      if (summary.leveledUp) lines.push(isEn ? `⭐ Level Up! Now Level ${summary.newLevel} (+1 Talent Point)` : `⭐ Новый уровень: ${summary.newLevel} (+1 очко таланта)`);
-      if (summary.lootName) lines.push(`${isEn ? '⚔️ Gear' : '⚔️ Снаряжение'}: ${summary.lootName}`);
-      if (summary.relicName) lines.push(`${isEn ? '✨ Relic' : '✨ Реликвия'}: ${summary.relicName}`);
-
-      showInfoModal(isEn ? 'Victory!' : 'Победа!', lines.join('\n'), () => {
-        if (summary.isBoss) {
-          if (run.chapter >= 10) {
-            showScreen('screen-node');
-            openEpilogueScreen(() => showScreen('screen-menu'));
-            return;
-          }
-          run.chapter++; run.map = null; saveToSlot('auto');
-          goToMap(true);
+    onVictory: async (wasBoss) => {
+      const run = GameState.run;
+      if (wasBoss) {
+        if (run.chapter >= 10) {
+          Platform.setBannerVisible(true);
+          showScreen('screen-node');
+          openEpilogueScreen(() => showScreen('screen-menu'));
           return;
         }
-        goToMap(false);
-      });
+        run.chapter++; run.map = null; saveToSlot('auto');
+        await Platform.showInterstitial();
+        goToMap(true);
+        return;
+      }
+      goToMap(false);
     },
     onDefeat: () => {
-      showInfoModal(t('defeatTitle'), t('defeatMsg'), () => showScreen('screen-menu'));
+      const run = GameState.run;
+      const canRevive = Platform.canShowRewarded() && run && (run.revivedChapter || 0) < run.chapter;
+      const finishDefeat = async () => {
+        eraseRunSaves(run);
+        GameState.run = null;
+        await Platform.showInterstitial();
+        showScreen('screen-menu');
+        Platform.setBannerVisible(true);
+      };
+      if (canRevive) {
+        showInfoModal(t('defeatTitle'), t('defeatReviveMsg'), finishDefeat, {
+          label: t('adReviveBtn'),
+          onAction: async (btn, closeModal) => {
+            btn.disabled = true;
+            const ok = await Platform.showRewarded();
+            if (ok) { closeModal(); Combat.reviveHero(); }
+            else { btn.disabled = false; }
+          }
+        });
+      } else {
+        showInfoModal(t('defeatTitle'), t('defeatMsg'), finishDefeat);
+      }
     }
   });
 
   await runLoader();
 }
 
-function showInfoModal(title, body, onClose = null) {
+function showInfoModal(title, body, onClose = null, extraAction = null) {
   const m = document.getElementById('modal-info');
   if (!m) return;
   document.getElementById('info-modal-title').textContent = title;
   document.getElementById('info-modal-body').textContent = body;
   const ok = document.getElementById('info-modal-ok');
-  const finish = () => { m.hidden = true; window.removeEventListener('keydown', onKey); if (onClose) onClose(); };
-  const onKey = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); finish(); } };
-  if (ok) ok.onclick = finish;
-  window.addEventListener('keydown', onKey);
+  const adBtn = document.getElementById('info-modal-ad');
+  const closeBtn = m.querySelector('.btn-close');
+  const closeAndFinish = () => { m.hidden = true; if (onClose) onClose(); };
+  if (ok) ok.onclick = closeAndFinish;
+  if (closeBtn) closeBtn.onclick = closeAndFinish;
+  if (adBtn) {
+    if (extraAction) {
+      adBtn.hidden = false;
+      adBtn.disabled = false;
+      adBtn.textContent = extraAction.label;
+      adBtn.onclick = () => extraAction.onAction(adBtn, () => { m.hidden = true; });
+    } else {
+      adBtn.hidden = true;
+      adBtn.onclick = null;
+    }
+  }
   m.hidden = false;
 }
 

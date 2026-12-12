@@ -125,18 +125,6 @@ class VFXEngine {
     this.floaters.push({ el, x: layer.clientWidth * (0.3 + Math.random() * 0.4), y: layer.clientHeight * 0.45, vx: (Math.random() - 0.5) * 2.4, vy: isCrit ? -5.5 : -3.8, life: 1 });
   }
 
-  spawnPortraitText(wrapId, text, color = '#ffd166', isCrit = false) {
-    const wrap = document.getElementById(wrapId);
-    if (!wrap) return this.spawnFloatingText(text, color, isCrit);
-    const el = document.createElement('div');
-    el.className = 'portrait-floater';
-    el.textContent = text;
-    el.style.color = color;
-    if (isCrit) el.style.fontSize = '1.45rem';
-    wrap.appendChild(el);
-    setTimeout(() => el.remove(), 900);
-  }
-
   _cellSize() { return (this.boardCanvas?.clientWidth || 480) / GRID; }
 
   _startLoop() {
@@ -254,7 +242,7 @@ class VFXEngine {
         ctx.shadowColor = 'rgba(0,0,0,0.92)';
         ctx.shadowBlur = 4;
         ctx.shadowOffsetY = 1;
-        const glyph = gem.special === 'line' ? '⚡' : gem.special === 'bomb' ? '💥' : gem.special === 'color' ? '🌌' : gem.special === 'rainbow' ? '🌈' : gem.cursed ? '💀' : meta.icon;
+        const glyph = gem.special === 'line' ? (gem.dir === 'v' ? '↕' : '↔') : gem.special === 'bomb' ? '💥' : gem.special === 'color' ? '🌌' : gem.special === 'rainbow' ? '🌈' : gem.cursed ? '💀' : meta.icon;
         ctx.fillText(glyph, cx, cy + 1);
         ctx.restore();
 

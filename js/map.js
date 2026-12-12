@@ -9,6 +9,7 @@ import {
   GameState, getDerivedStats, saveToSlot
 } from './state.js';
 import { Audio } from './audio.js';
+import { Platform } from './platform.js';
 import { t, loc, getLanguage } from './i18n.js';
 
 const NODE_META = {
@@ -142,7 +143,7 @@ export function openBossConfrontation(onStartFight) {
   addChoice(choicesEl, isEn ? '“I fear neither ash nor death!” (+2 Base Attack, -5 Ash)' : '«Я не боюсь ни пепла, ни смерти!» (+2 к Атаке, -5 Пепел)', () => {
     run.align -= 5;
     run.atk += 2;
-    onStartFight({ atkBonus: 2 });
+    onStartFight({});
   });
 }
 
@@ -375,6 +376,22 @@ export function openNodeScreen(node, onDone) {
     iconEl.textContent = '🔥'; titleEl.textContent = t('campTitle'); descEl.textContent = t('campDesc');
     addChoice(choicesEl, isEn ? `Rest by the fire (+${heal} HP)` : `Отдохнуть у огня (+${heal} HP)`, () => { run.hp = Math.min(derived.maxHp, run.hp + heal); Audio.playHeal(); onDone(); });
     addChoice(choicesEl, isEn ? 'Whet your blade (+2 Base Attack)' : 'Наточить клинок (+2 к базовой Атаке)', () => { run.atk += 2; onDone(); });
+    if (Platform.canShowRewarded()) {
+      const adBtn = addChoice(choicesEl, t('adCampBtn'), async () => {
+        adBtn.disabled = true;
+        const ok = await Platform.showRewarded();
+        if (ok) {
+          run.hp = derived.maxHp;
+          run.campBonusShield = (run.campBonusShield || 0) + 15;
+          Audio.playHeal();
+          saveToSlot('auto');
+          onDone();
+        } else {
+          adBtn.disabled = false;
+        }
+      });
+      adBtn.classList.add('btn-ad');
+    }
     return;
   }
 
@@ -392,10 +409,29 @@ export function openNodeScreen(node, onDone) {
       { label: `⚔️ ${loc(eq, 'name')} — ${eqPrice} 🪙`, buy: () => { if (run.gold >= eqPrice) { run.gold -= eqPrice; run.bag.push({ ...eq }); } } }
     ].forEach((item) => {
       const b = document.createElement('button'); b.className = 'shop-item'; b.textContent = item.label;
-      b.onclick = () => { item.buy(); Audio.playBuy(); b.disabled = true; descEl.textContent = isEn ? `Remaining: ${run.gold} 🪙.` : `Осталось: ${run.gold} 🪙.`; saveToSlot('auto'); };
+      b.onclick = () => { item.buy(); b.disabled = true; descEl.textContent = isEn ? `Remaining: ${run.gold} 🪙.` : `Осталось: ${run.gold} 🪙.`; saveToSlot('auto'); };
       grid.appendChild(b);
     });
     extraEl.appendChild(grid);
+    if (Platform.canShowRewarded()) {
+      const adGoldBtn = document.createElement('button');
+      adGoldBtn.className = 'shop-item btn-ad';
+      adGoldBtn.style.marginTop = '8px';
+      adGoldBtn.textContent = t('adShopGoldBtn');
+      adGoldBtn.onclick = async () => {
+        adGoldBtn.disabled = true;
+        const ok = await Platform.showRewarded();
+        if (ok) {
+          run.gold += 35;
+          Audio.playHeal();
+          descEl.textContent = isEn ? `Remaining: ${run.gold} 🪙.` : `Осталось: ${run.gold} 🪙.`;
+          saveToSlot('auto');
+        } else {
+          adGoldBtn.disabled = false;
+        }
+      };
+      extraEl.appendChild(adGoldBtn);
+    }
     if (run.bag.length > 0 || (run.relicBag && run.relicBag.length > 0)) {
       const sellHead = document.createElement('h4');
       sellHead.style.cssText = 'margin:10px 0 6px;color:var(--accent);';
@@ -478,4 +514,5 @@ function applyChoiceButton(container, ch, sourceTitle, flagKey, onDone) {
 
 function addChoice(container, text, onClick) {
   const btn = document.createElement('button'); btn.className = 'btn-secondary tilt-btn'; btn.textContent = text; btn.onclick = onClick; container.appendChild(btn);
+  return btn;
 }

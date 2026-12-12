@@ -2,14 +2,11 @@
 <html lang="ru" data-theme="biome-1" data-font="m" data-cb="off">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Хроники Пепельного Кургана — v4.5</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Uncial+Antiqua&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Хроники Пепельного Кургана — v4.6</title>
 
   <link rel="stylesheet" href="./css/style.css" />
+  <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js" defer></script>
 </head>
 <body>
   <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
@@ -331,7 +328,8 @@
         <button class="btn-close" data-close="modal-info" aria-label="Закрыть">✕</button>
       </div>
       <p id="info-modal-body" style="line-height:1.6;margin-bottom:18px;"></p>
-      <div style="text-align:center;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;">
+        <button id="info-modal-ad" class="btn-ad tilt-btn" hidden></button>
         <button id="info-modal-ok" class="btn-primary tilt-btn" data-close="modal-info">OK</button>
       </div>
     </div>

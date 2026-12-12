@@ -1,4 +1,5 @@
-import { FORMULAS, CLASSES, CHAPTERS } from './state.js';
+import { FORMULAS, CLASSES, TALENT_TREES, createRunState, getDerivedStats } from './state.js';
+import { CombatEngine } from './combat.js';
 import { loc, getLanguage } from './i18n.js';
 
 let lastReport = null;
@@ -47,72 +48,89 @@ export async function runSimulation() {
   const progEl = document.getElementById('bal-progress'), statusEl = document.getElementById('bal-status');
   const results = {};
 
-  for (const cid of classIds) {
-    const stat = { classId: cid, name: loc(CLASSES[cid], 'name'), wins: 0, chapterClear: Array(10).fill(0), totalTurns: 0, totalBattles: 0, endHpPctSum: 0, avgChapterSum: 0 };
-    for (let i = 0; i < runsPerClass; i++) {
-      const outcome = simulateSingleRun(cid, strategy, cfg);
-      if (outcome.won) stat.wins++;
-      for (let c = 0; c < outcome.clearedChapters; c++) stat.chapterClear[c]++;
-      stat.totalTurns += outcome.turns; stat.totalBattles += outcome.battles;
-      stat.endHpPctSum += outcome.hpPctSum; stat.avgChapterSum += outcome.reachedChapter;
-      done++;
-      if (done % 15 === 0 || done === totalRuns) {
-        if (progEl) progEl.style.width = `${Math.round((done / totalRuns) * 100)}%`;
-        if (statusEl) statusEl.textContent = `${done} / ${totalRuns}`;
-        await new Promise((r) => setTimeout(r, 0));
+  const prevFormulas = {
+    enemyDmgMult: FORMULAS.enemyDmgMult, enemyHpMult: FORMULAS.enemyHpMult,
+    healMult: FORMULAS.healMult, shieldMult: FORMULAS.shieldMult
+  };
+  FORMULAS.enemyDmgMult = cfg.edmg; FORMULAS.enemyHpMult = cfg.ehp;
+  FORMULAS.healMult = cfg.heal; FORMULAS.shieldMult = cfg.shd;
+
+  try {
+    for (const cid of classIds) {
+      const stat = { classId: cid, name: loc(CLASSES[cid], 'name'), wins: 0, chapterClear: Array(10).fill(0), totalTurns: 0, totalBattles: 0, endHpPctSum: 0, avgChapterSum: 0 };
+      for (let i = 0; i < runsPerClass; i++) {
+        const outcome = simulateSingleRun(cid, strategy);
+        if (outcome.won) stat.wins++;
+        for (let c = 0; c < outcome.clearedChapters; c++) stat.chapterClear[c]++;
+        stat.totalTurns += outcome.turns; stat.totalBattles += outcome.battles;
+        stat.endHpPctSum += outcome.hpPctSum; stat.avgChapterSum += outcome.reachedChapter;
+        done++;
+        if (done % 5 === 0 || done === totalRuns) {
+          if (progEl) progEl.style.width = `${Math.round((done / totalRuns) * 100)}%`;
+          if (statusEl) statusEl.textContent = `${done} / ${totalRuns}`;
+          await new Promise((r) => setTimeout(r, 0));
+        }
       }
+      results[cid] = stat;
     }
-    results[cid] = stat;
+    lastReport = { timestamp: new Date().toISOString(), runsPerClass, strategy, cfg, results };
+    renderSimulationReport(lastReport);
+  } finally {
+    Object.assign(FORMULAS, prevFormulas);
+    isRunning = false;
   }
-  lastReport = { timestamp: new Date().toISOString(), runsPerClass, strategy, cfg, results };
-  renderSimulationReport(lastReport);
-  isRunning = false;
 }
 
-function simulateSingleRun(classId, strategy, cfg) {
-  const cls = CLASSES[classId];
-  let maxHp = cls.hp, hp = cls.hp, atk = cls.atk, crit = cls.crit, level = 1, xp = 0;
+/** Авто-прокачка талантов и авто-экипировка для бота в реальном прогоне */
+function autoBuildHero(run, strategy) {
+  const order = strategy === 'aggressive'
+    ? [...TALENT_TREES.offense.nodes, ...TALENT_TREES.utility.nodes, ...TALENT_TREES.defense.nodes]
+    : strategy === 'defensive'
+      ? [...TALENT_TREES.defense.nodes, ...TALENT_TREES.utility.nodes, ...TALENT_TREES.offense.nodes]
+      : [
+          TALENT_TREES.offense.nodes[0], TALENT_TREES.defense.nodes[0], TALENT_TREES.utility.nodes[0],
+          TALENT_TREES.offense.nodes[1], TALENT_TREES.defense.nodes[1], TALENT_TREES.offense.nodes[2],
+          TALENT_TREES.defense.nodes[3], TALENT_TREES.offense.nodes[5], TALENT_TREES.defense.nodes[5],
+          ...TALENT_TREES.utility.nodes.slice(1)
+        ];
+  while (run.talentPoints > 0) {
+    const next = order.find((n) => !run.talents.includes(n.id));
+    if (!next) break;
+    run.talents.push(next.id);
+    run.talentPoints--;
+  }
+  const gearScore = (eq) => (eq ? (eq.atk || 0) * 4 + (eq.hp || 0) * 0.5 + (eq.crit || 0) * 100 + (eq.shield || 0) * 1.5 : 0);
+  while (run.bag.length) {
+    const item = run.bag.pop();
+    if (gearScore(item) > gearScore(run.equipment[item.slot])) run.equipment[item.slot] = item;
+  }
+}
+
+function simulateSingleRun(classId, strategy) {
+  const run = createRunState(classId);
+  const engine = new CombatEngine({ headless: true, run });
   let turns = 0, battles = 0, hpPctSum = 0, clearedChapters = 0;
-  const stratSkill = { optimal: 1.14, balanced: 1.0, aggressive: 0.96, defensive: 0.95, random: 0.72 }[strategy] || 1.0;
 
   for (let ch = 1; ch <= 10; ch++) {
-    const chData = CHAPTERS[ch - 1];
-    const encounters = [
-      { hp: Math.round(135 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(14 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
-      { hp: Math.round(145 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(15 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
-      { hp: Math.round(180 * FORMULAS.chapterHpScale(ch) * cfg.ehp), atk: Math.round(17 * FORMULAS.chapterAtkScale(ch) * cfg.edmg), boss: false },
-      { hp: Math.round(chData.boss.hp * 1.2 * cfg.ehp), atk: Math.round(chData.boss.atk * 1.2 * cfg.edmg), boss: true }
-    ];
-    for (const enc of encounters) {
+    run.chapter = ch;
+    const encounters = ['normal', 'normal', 'elite', 'boss'];
+    for (const kind of encounters) {
+      autoBuildHero(run, strategy);
       battles++;
-      let eHp = enc.hp, eAtk = enc.atk, shield = classId === 'vityaz' ? 12 : 6, bTurn = 0, phase = 1;
-      while (hp > 0 && eHp > 0 && bTurn < 45) {
+      engine.startBattle(kind);
+      let bTurn = 0;
+      while (engine.active && bTurn < 60) {
         bTurn++; turns++;
-        const hasCascade = Math.random() < 0.35;
-        const cascadeMult = hasCascade ? (1 + FORMULAS.cascadeStepBonus) * 0.86 : 1;
-        const dmgRoll = atk * (1.02 + Math.random() * 0.65) * stratSkill * cascadeMult * (Math.random() < crit ? 1.65 : 1);
-        eHp -= Math.round(dmgRoll + (classId === 'vedunya' ? 4 + level * 0.8 : 1.5));
-
-        const fatigue = bTurn <= FORMULAS.fatigueStartTurn ? 1 : Math.max(FORMULAS.fatigueMin, 1 - (bTurn - FORMULAS.fatigueStartTurn) * FORMULAS.fatigueStep);
-        hp = Math.min(maxHp, hp + (classId === 'vedunya' ? 7.02 : classId === 'sledopyt' ? 5.25 : 5.05) * cfg.heal * fatigue * stratSkill * (0.65 + Math.random() * 0.70));
-        shield = Math.min(maxHp * FORMULAS.shieldCapRatio, shield + (classId === 'vityaz' ? 7.82 : classId === 'sledopyt' ? 6.00 : 5.72) * cfg.shd * stratSkill * (0.65 + Math.random() * 0.70));
-
-        if (enc.boss && eHp > 0) {
-          const r = eHp / enc.hp, np = r <= 0.3 ? 3 : r <= 0.6 ? 2 : 1;
-          if (np > phase) { phase = np; eAtk = Math.round(eAtk * 1.14); }
-        }
-        if (eHp > 0 && bTurn % 2 === 0) { const hit = Math.round(eAtk * (0.84 + Math.random() * 0.32)); const blk = Math.min(shield, hit); shield -= blk; hp -= (hit - blk); }
+        engine.executeHeadlessTurn(strategy);
       }
-      if (hp <= 0) return { won: false, reachedChapter: ch, clearedChapters, turns, battles, hpPctSum };
-      hpPctSum += (hp / maxHp) * 100;
-      xp += enc.boss ? 55 : 28;
-      while (xp >= FORMULAS.xpToNext(level)) {
-        xp -= FORMULAS.xpToNext(level); level++;
-        maxHp += cls.hpPerLvl + 4; hp = Math.min(maxHp, hp + cls.hpPerLvl + 6);
-        atk += cls.atkPerLvl + 0.8; crit = Math.min(0.65, crit + 0.015);
+      if (run.hp <= 0 || engine.enemy.hp > 0) {
+        return { won: false, reachedChapter: ch, clearedChapters, turns, battles, hpPctSum };
       }
+      const derived = getDerivedStats(run);
+      hpPctSum += (run.hp / Math.max(1, derived.maxHp)) * 100;
     }
-    hp = Math.min(maxHp, hp + maxHp * 0.32);
+    const derived = getDerivedStats(run);
+    run.hp = Math.min(derived.maxHp, run.hp + Math.round(derived.maxHp * 0.35));
     clearedChapters = ch;
   }
   return { won: true, reachedChapter: 10, clearedChapters, turns, battles, hpPctSum };

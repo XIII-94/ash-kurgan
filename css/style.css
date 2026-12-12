@@ -15,9 +15,9 @@
   --poison: #b55cff;
   --text-main: #f3ede2;
   --text-muted: #a99f91;
-  --font-title: 'Cinzel Decorative', Georgia, serif;
-  --font-accent: 'Uncial Antiqua', Georgia, serif;
-  --font-body: 'Spectral', Georgia, serif;
+  --font-title: 'Palatino Linotype', 'Book Antiqua', Georgia, 'Times New Roman', serif;
+  --font-accent: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-body: Georgia, 'Palatino Linotype', 'Times New Roman', serif;
   --fs-base: 16px;
 }
 
@@ -87,6 +87,10 @@ button { font-family: var(--font-body); color: var(--text-main); cursor: pointer
 button:hover:not(:disabled) { border-color: var(--accent); box-shadow: 0 0 14px var(--accent-glow); }
 button:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn-primary { background: linear-gradient(180deg, #9c3030, #5c1616); border-color: var(--accent); font-family: var(--font-accent); letter-spacing: 0.5px; font-size: 1.05rem; }
+.btn-ad { background: linear-gradient(180deg, #276847, #153c28); border-color: #5ee69c; color: #f6fff9; font-family: var(--font-accent); box-shadow: 0 0 12px rgba(56, 201, 122, 0.28); }
+.btn-ad:hover:not(:disabled) { border-color: #9effc7; box-shadow: 0 0 18px rgba(56, 201, 122, 0.45); }
+.top-hud { padding-top: max(8px, env(safe-area-inset-top)); }
+.screen { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
 .btn-small { min-height: 36px; min-width: 36px; padding: 4px 10px; font-size: 0.85rem; }
 .btn-icon { position: relative; padding: 6px 10px; }
 .pill { position: absolute; top: -5px; right: -5px; background: var(--accent); color: #111; font-weight: 700; font-size: 0.72rem; border-radius: 999px; padding: 1px 6px; }
@@ -341,39 +345,4 @@ select, input[type="range"] { width: 100%; padding: 6px; border-radius: 6px; bac
   max-height: 290px;
   overflow-y: auto;
   padding-right: 4px;
-}
-
-/* Аудит UX/Game Feel: красная вспышка, всплывающие цифры над портретами и контраст */
-.portrait.hit-flash { filter: sepia(1) saturate(6) hue-rotate(-50deg) brightness(1.25); }
-
-.portrait-floater {
-  position: absolute;
-  left: 50%;
-  top: 35%;
-  transform: translate(-50%, 0);
-  font-family: var(--font-title);
-  font-weight: 900;
-  font-size: 1.15rem;
-  white-space: nowrap;
-  text-shadow: 0 2px 6px #000, 0 0 4px #000;
-  pointer-events: none;
-  z-index: 25;
-  animation: portraitFloatUp 0.88s ease-out forwards;
-}
-@keyframes portraitFloatUp {
-  0%   { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
-  100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
-}
-
-button:disabled { opacity: 0.62; }
-.skill-btn small { color: #8fd4ff; font-size: 0.78rem; font-weight: 600; }
-.skill-btn:disabled small { color: #d6cfc4; }
-.map-legend { font-size: 0.92rem; color: #e2dacd; }
-#info-modal-body { white-space: pre-line; }
-
-.synergy-chip {
-  border-color: var(--accent);
-  background: rgba(229, 169, 60, 0.16);
-  color: #ffe29a;
-  font-weight: 600;
 }

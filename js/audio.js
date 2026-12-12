@@ -13,6 +13,18 @@ class AudioEngine {
     this.loopTimer = null;
     this.step = 0;
     this.initialized = false;
+    this.adMuted = false;
+  }
+
+  /** Внешний мьют на время рекламы или сворачивания VK WebView */
+  setAdMuted(muted) {
+    this.adMuted = Boolean(muted);
+    if (!this.ctx) return;
+    if (this.adMuted) {
+      if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
+    } else if (!document.hidden && this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
   }
 
   init() {
@@ -55,7 +67,7 @@ class AudioEngine {
     this._visBound = true;
     const syncAudioState = () => {
       if (!this.ctx) return;
-      if (document.hidden) {
+      if (document.hidden || this.adMuted) {
         if (this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
       } else {
         if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -63,7 +75,7 @@ class AudioEngine {
     };
     document.addEventListener('visibilitychange', syncAudioState);
     window.addEventListener('blur', () => { if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {}); });
-    window.addEventListener('focus', () => { if (this.ctx && !document.hidden && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); });
+    window.addEventListener('focus', () => { if (this.ctx && !document.hidden && !this.adMuted && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); });
   }
 
   applyVolumes() {
@@ -97,39 +109,10 @@ class AudioEngine {
   }
 
   playTick() { this._tone(680, 0.035, 'triangle', 0.08, false); }
-  playBuy() {
-    this._tone(523.25, 0.12, 'triangle', 0.18, true);
-    setTimeout(() => this._tone(783.99, 0.22, 'sine', 0.20, true), 70);
-  }
-  playPhaseShift() {
-    this.triggerSidechain(0.65);
-    this._noiseBurst(0.35, 720, 0.28);
-    this._tone(110.0, 0.55, 'sawtooth', 0.24, true, 55.0);
-  }
-  playBlock() {
-    this._tone(880, 0.14, 'triangle', 0.16, true, 660);
-    this._tone(1318.5, 0.18, 'sine', 0.12, true);
-  }
-  playCurse() {
-    this._tone(164.81, 0.24, 'sawtooth', 0.18, true, 92.5);
-    this._tone(123.47, 0.28, 'triangle', 0.16, true, 73.42);
-  }
-  playRuneResonance() {
-    this._tone(587.33, 0.14, 'sine', 0.16, true, 880);
-    setTimeout(() => this._tone(880, 0.20, 'triangle', 0.15, true), 55);
-  }
   playMatch(combo = 1) {
-    const stepIdx = Math.min(SCALE_HZ.length - 1, Math.max(0, combo - 1));
-    const pitchBoost = Math.pow(1.06, Math.max(0, combo - 1));
-    const baseFreq = SCALE_HZ[stepIdx] * 2 * pitchBoost;
-    this._tone(baseFreq, 0.18, 'sine', Math.min(0.32, 0.22 + (combo - 1) * 0.02), true);
-    if (combo >= 2) {
-      const harmFreq = SCALE_HZ[Math.min(7, stepIdx + 2)] * 2 * pitchBoost;
-      this._tone(harmFreq, 0.24, 'triangle', 0.17, true);
-    }
-    if (combo >= 4) {
-      this._tone(baseFreq * 1.5, 0.28, 'sine', 0.14, true);
-    }
+    const idx = Math.min(SCALE_HZ.length - 1, Math.max(0, combo));
+    this._tone(SCALE_HZ[idx] * 2, 0.18, 'sine', 0.22, true);
+    if (combo >= 2) this._tone(SCALE_HZ[Math.min(7, idx + 2)] * 2, 0.24, 'triangle', 0.16, true);
   }
   playHit(isCrit = false) {
     this.triggerSidechain(isCrit ? 0.6 : 0.35);
